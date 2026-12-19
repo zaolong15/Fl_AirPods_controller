@@ -1,0 +1,4544 @@
+{
+ "schema": 1,
+ "module": "gestures",
+ "description": "M4 Gestures golden cases (learning, window/reversal matching, cooldown, cross-axis suppression) captured from legacy Kotlin via tool/legacy_harness.",
+ "legacySources": [
+  "legacy/app/src/main/java/app/podsbridge/Prefs.kt",
+  "legacy/app/src/main/java/app/podsbridge/PodsStore.kt",
+  "legacy/app/src/main/java/app/podsbridge/Gestures.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Aap.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/AapCtl.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Transport.kt",
+  "legacy/app/src/main/java/app/podsbridge/ble/BleBattery.kt"
+ ],
+ "cases": [
+  {
+   "id": "gestures/load-empty",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-nod-axis0-thr10",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": 0,
+    "g_nod_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 10
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-shake-axis2-default-thr",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_shake_axis": 2
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 1
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 2
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-negative-axis-and-thr",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": -1,
+    "g_nod_thr": 5,
+    "g_shake_axis": 1,
+    "g_shake_thr": -3
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": null,
+     "shake": {
+      "axis": 1,
+      "thr": -3
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_nod_thr": 5,
+      "g_shake_axis": 1,
+      "g_shake_thr": -3
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-overwrites-setprofile",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 1,
+      "thr": 20
+     },
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": 2,
+    "g_nod_thr": 7
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": {
+      "axis": 2,
+      "thr": 7
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 2,
+      "g_nod_thr": 7
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-both-profiles",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": 0,
+    "g_nod_thr": 4,
+    "g_shake_axis": 2,
+    "g_shake_thr": 9
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": {
+      "axis": 0,
+      "thr": 4
+     },
+     "shake": {
+      "axis": 2,
+      "thr": 9
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 4,
+      "g_shake_axis": 2,
+      "g_shake_thr": 9
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-nod-basic",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1500,
+      "sample": {
+       "o1": 5,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 1,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-shake-basic",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 100
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": -9,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 4
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 2,
+      "g_shake_thr": 4
+     },
+     "logs": [
+      "已录入摇头：轴 3，阈值 4（示范幅度 9）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-fail-amplitude-3",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 3,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": [
+      "手势录入失败：没有检测到足够大的头部运动"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-min-amplitude-4-thr2",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 4,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 2
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 2
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 2（示范幅度 4）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-amplitude-5-thr2",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 5,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 2
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 2
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 2（示范幅度 5）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-amplitude-6-thr3",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 6,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 3
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 3
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 3（示范幅度 6）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-amplitude-7-thr3",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 7,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 3
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 3
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 3（示范幅度 7）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-amplitude-8-thr4",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 8,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 4
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 4
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 4（示范幅度 8）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-negative-values-axis1",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 0,
+       "o2": -10,
+       "o3": 5,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 1,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 2，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-exclude-other-axis-fail",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 100,
+       "o2": 3,
+       "o3": 2,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_shake_axis": 0,
+    "g_shake_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 0,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 0,
+      "g_shake_thr": 10
+     },
+     "logs": [
+      "手势录入失败：没有检测到足够大的头部运动"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-exclude-other-only-motion-fail",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_shake_axis": 0,
+    "g_shake_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 0,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 0,
+      "g_shake_thr": 10
+     },
+     "logs": [
+      "手势录入失败：没有检测到足够大的头部运动"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-exclude-other-axis-success",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 50,
+       "o2": 10,
+       "o3": 5,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_shake_axis": 0,
+    "g_shake_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 5
+     },
+     "shake": {
+      "axis": 0,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 0,
+      "g_shake_thr": 10,
+      "g_nod_axis": 1,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 2，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-tie-axes-picks-lowest",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 10,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-tie-after-exclude",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 50,
+       "o2": 10,
+       "o3": 10,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_shake_axis": 0,
+    "g_shake_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 5
+     },
+     "shake": {
+      "axis": 0,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 0,
+      "g_shake_thr": 10,
+      "g_nod_axis": 1,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 2，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-tie-axis1-axis2",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 2,
+       "o2": 10,
+       "o3": 10,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 1,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 2，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-shake-excludes-nod",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 50,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": 2,
+    "g_nod_thr": 10
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 2,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 0,
+      "thr": 5
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 2,
+      "g_nod_thr": 10,
+      "g_shake_axis": 0,
+      "g_shake_thr": 5
+     },
+     "logs": [
+      "已录入摇头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-timing-2999-still-learning",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 100
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3099,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": "nod",
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-timing-3000-finishes",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 100
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3100,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-first-feed-after-deadline",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 5000,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": [
+      "手势录入失败：没有检测到足够大的头部运动"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-restart-resets-extrema",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 100,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 10
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3010,
+      "sample": {
+       "o1": 20,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 0,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 0,
+      "g_shake_thr": 10
+     },
+     "logs": [
+      "已录入摇头：轴 1，阈值 10（示范幅度 20）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-multi-feed-extrema",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 5,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1000,
+      "sample": {
+       "o1": 8,
+       "o2": 0,
+       "o3": 2,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 2000,
+      "sample": {
+       "o1": -2,
+       "o2": 7,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/learn-ax-ay-ignored",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 999,
+       "ay": -999
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": -500,
+       "ay": 500
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 5
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-no-profile",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-match-nod-axis0",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-match-shake-axis2",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 2,
+      "thr": 8
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": -8,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": -8,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "shake"
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 8
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-p2p-below-thr",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 9,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 9,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-p2p-equal-thr",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-reversal-threshold-rounding",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 5
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 5,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 3,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 5,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-reversal-threshold-thr1",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 1
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 1,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 1,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 1
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-reversal-dip-too-small",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 6,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 40,
+      "sample": {
+       "o1": 6,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-window-expiry-prune",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 200,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1501,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-window-boundary-1500-retained",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 200,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1500,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-nonmonotonic-time",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 50,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": -10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-ax-ay-ignored",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 1000,
+       "ay": -1000
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": -1000,
+       "ay": 1000
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 500,
+       "ay": 500
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": -500,
+       "ay": -500
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/feed-match-axis1",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 1,
+      "thr": 6
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 0,
+       "o2": 6,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 0,
+       "o2": 6,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 6
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/cooldown-block-and-accumulate",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 200,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 300,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1000,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1100,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1200,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 2299,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 2300,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod",
+      null,
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/cooldown-exact-boundary",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 100,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 200,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 300,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1300,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1400,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1500,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 2300,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod",
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/cross-axis-suppression-equal-0.7",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 7,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 7,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 1,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/cross-axis-below-0.7-allows-nod",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 6,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 6,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 1,
+      "thr": 10
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/cross-axis-same-axis-no-suppression",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 0,
+      "thr": 50
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 0,
+      "thr": 50
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/shake-triggers-when-nod-not-matching",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 100
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 5
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 10,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 10,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "shake"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 100
+     },
+     "shake": {
+      "axis": 1,
+      "thr": 5
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/nod-before-shake-same-axis",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 0,
+      "thr": 5
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "nod"
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 0,
+      "thr": 5
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/nod-shake-cross-axis-suppresses-shake",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 5
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 10,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 10,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 1,
+      "thr": 5
+     },
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/clear-after-learn",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "clear"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_nod_thr": 5,
+      "g_shake_axis": -1
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/clear-leaves-learning",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 10,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 5
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_shake_axis": 2,
+      "g_shake_thr": 5
+     },
+     "logs": [
+      "已录入摇头：轴 3，阈值 5（示范幅度 10）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/clear-then-feed",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 0,
+      "thr": 10
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 10,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_shake_axis": -1
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/clear-then-load",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": 0,
+    "g_nod_thr": 5,
+    "g_shake_axis": 2,
+    "g_shake_thr": 8
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [],
+     "nod": null,
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_nod_thr": 5,
+      "g_shake_axis": -1,
+      "g_shake_thr": 8
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/clear-then-setprofile",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "clear"
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 7
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 10,
+      "sample": {
+       "o1": 0,
+       "o2": 7,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 20,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 30,
+      "sample": {
+       "o1": 0,
+       "o2": 7,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      "shake"
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 1,
+      "thr": 7
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_shake_axis": -1
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/load-persist-after-learn",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 0
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3000,
+      "sample": {
+       "o1": 12,
+       "o2": 0,
+       "o3": 0,
+       "ax": 0,
+       "ay": 0
+      }
+     },
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 0,
+      "thr": 6
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": 0,
+      "g_nod_thr": 6
+     },
+     "logs": [
+      "已录入点头：轴 1，阈值 6（示范幅度 12）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/random-00",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 9,
+       "o2": 7,
+       "o3": -7,
+       "ax": -2,
+       "ay": -1
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 1600
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 3750,
+      "sample": {
+       "o1": 4,
+       "o2": -7,
+       "o3": 0,
+       "ax": -1,
+       "ay": -2
+      }
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 1,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 5400,
+      "sample": {
+       "o1": -5,
+       "o2": 12,
+       "o3": 11,
+       "ax": 0,
+       "ay": -3
+      }
+     },
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 1,
+      "thr": 10
+     },
+     {
+      "op": "feed",
+      "now": 5450,
+      "sample": {
+       "o1": 0,
+       "o2": 2,
+       "o3": -2,
+       "ax": 1,
+       "ay": -3
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 7050
+     },
+     {
+      "op": "feed",
+      "now": 9150,
+      "sample": {
+       "o1": -1,
+       "o2": 2,
+       "o3": -12,
+       "ax": -2,
+       "ay": 1
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 10
+     },
+     "shake": {
+      "axis": 1,
+      "thr": 9
+     },
+     "learning": "shake",
+     "prefs": {
+      "g_shake_axis": 1,
+      "g_shake_thr": 9
+     },
+     "logs": [
+      "已录入摇头：轴 2，阈值 9（示范幅度 19）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/random-01",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": -10,
+       "o2": 10,
+       "o3": -11,
+       "ax": 0,
+       "ay": -2
+      }
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": -12,
+       "o3": 0,
+       "ax": 1,
+       "ay": -2
+      }
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 500,
+      "sample": {
+       "o1": 5,
+       "o2": -5,
+       "o3": 8,
+       "ax": 0,
+       "ay": -3
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 550
+     }
+    ]
+   },
+   "prefs": {},
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": "shake",
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/random-02",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": -1,
+       "o2": 4,
+       "o3": -7,
+       "ax": -2,
+       "ay": 2
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1600,
+      "sample": {
+       "o1": 7,
+       "o2": -3,
+       "o3": -8,
+       "ax": 0,
+       "ay": -3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1700,
+      "sample": {
+       "o1": 12,
+       "o2": 8,
+       "o3": 11,
+       "ax": 1,
+       "ay": -1
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1750,
+      "sample": {
+       "o1": 8,
+       "o2": 1,
+       "o3": -10,
+       "ax": 0,
+       "ay": 3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3350,
+      "sample": {
+       "o1": 10,
+       "o2": 9,
+       "o3": 10,
+       "ax": -2,
+       "ay": 3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 4150,
+      "sample": {
+       "o1": 6,
+       "o2": -2,
+       "o3": -7,
+       "ax": 2,
+       "ay": -3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 4650,
+      "sample": {
+       "o1": 5,
+       "o2": 12,
+       "o3": -2,
+       "ax": 0,
+       "ay": 3
+      }
+     },
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 1,
+      "thr": 7
+     },
+     {
+      "op": "feed",
+      "now": 6250,
+      "sample": {
+       "o1": -9,
+       "o2": 8,
+       "o3": 4,
+       "ax": 2,
+       "ay": 1
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6500,
+      "sample": {
+       "o1": 3,
+       "o2": 6,
+       "o3": -9,
+       "ax": 1,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6600,
+      "sample": {
+       "o1": -6,
+       "o2": -5,
+       "o3": 12,
+       "ax": -1,
+       "ay": 3
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 1,
+      "thr": 7
+     },
+     "shake": null,
+     "learning": null,
+     "prefs": {},
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/random-03",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 0
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 50
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 2400,
+      "sample": {
+       "o1": 2,
+       "o2": -3,
+       "o3": -8,
+       "ax": 0,
+       "ay": -3
+      }
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 5600,
+      "sample": {
+       "o1": 1,
+       "o2": 9,
+       "o3": -7,
+       "ax": -2,
+       "ay": 3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6400,
+      "sample": {
+       "o1": -3,
+       "o2": -5,
+       "o3": 2,
+       "ax": 1,
+       "ay": -1
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6500,
+      "sample": {
+       "o1": 7,
+       "o2": -5,
+       "o3": 10,
+       "ax": 0,
+       "ay": 2
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6500,
+      "sample": {
+       "o1": -2,
+       "o2": 0,
+       "o3": 10,
+       "ax": 0,
+       "ay": 2
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 6500
+     },
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 2,
+      "thr": 5
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 7250
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": {
+      "axis": 2,
+      "thr": 5
+     },
+     "shake": null,
+     "learning": "shake",
+     "prefs": {
+      "g_nod_axis": 1,
+      "g_nod_thr": 6
+     },
+     "logs": [
+      "已录入点头：轴 2，阈值 6（示范幅度 12）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/random-04",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 0,
+       "o2": 1,
+       "o3": 4,
+       "ax": 0,
+       "ay": -2
+      }
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 2100,
+      "sample": {
+       "o1": -9,
+       "o2": -4,
+       "o3": -7,
+       "ax": -3,
+       "ay": 1
+      }
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 0,
+      "thr": 6
+     },
+     {
+      "op": "feed",
+      "now": 2900,
+      "sample": {
+       "o1": -1,
+       "o2": -11,
+       "o3": -4,
+       "ax": 3,
+       "ay": -1
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 3400
+     },
+     {
+      "op": "feed",
+      "now": 4600,
+      "sample": {
+       "o1": 4,
+       "o2": 0,
+       "o3": -8,
+       "ax": 0,
+       "ay": -2
+      }
+     },
+     {
+      "op": "feed",
+      "now": 6700,
+      "sample": {
+       "o1": 0,
+       "o2": -1,
+       "o3": -3,
+       "ax": 2,
+       "ay": -1
+      }
+     },
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 2
+     },
+     "learning": null,
+     "prefs": {
+      "g_shake_axis": 2,
+      "g_shake_thr": 2
+     },
+     "logs": [
+      "已录入摇头：轴 3，阈值 2（示范幅度 5）"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gestures/random-05",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "clear"
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": -11,
+       "o2": 0,
+       "o3": -10,
+       "ax": -2,
+       "ay": -1
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 800
+     },
+     {
+      "op": "startLearn",
+      "kind": "shake",
+      "now": 2000
+     },
+     {
+      "op": "feed",
+      "now": 2800,
+      "sample": {
+       "o1": -5,
+       "o2": -2,
+       "o3": -3,
+       "ax": 1,
+       "ay": 2
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3050,
+      "sample": {
+       "o1": 7,
+       "o2": -4,
+       "o3": -5,
+       "ax": 2,
+       "ay": 0
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": null,
+     "learning": "shake",
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_shake_axis": -1
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/random-06",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": 12,
+       "o2": 3,
+       "o3": -6,
+       "ax": 0,
+       "ay": 2
+      }
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "feed",
+      "now": 0,
+      "sample": {
+       "o1": -12,
+       "o2": 10,
+       "o3": -7,
+       "ax": -3,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 250,
+      "sample": {
+       "o1": 2,
+       "o2": 6,
+       "o3": -7,
+       "ax": -2,
+       "ay": 0
+      }
+     },
+     {
+      "op": "feed",
+      "now": 1850,
+      "sample": {
+       "o1": -6,
+       "o2": 0,
+       "o3": -8,
+       "ax": -2,
+       "ay": 1
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": -1,
+    "g_nod_thr": 15,
+    "g_shake_axis": 2,
+    "g_shake_thr": 7
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 7
+     },
+     "learning": null,
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_nod_thr": 15,
+      "g_shake_axis": 2,
+      "g_shake_thr": 7
+     },
+     "logs": []
+    }
+   }
+  },
+  {
+   "id": "gestures/random-07",
+   "command": "gestures.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "setProfile",
+      "which": "nod",
+      "axis": 2,
+      "thr": 3
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 0,
+      "thr": 9
+     },
+     {
+      "op": "feed",
+      "now": 50,
+      "sample": {
+       "o1": 7,
+       "o2": -2,
+       "o3": -12,
+       "ax": 2,
+       "ay": -1
+      }
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "feed",
+      "now": 2200,
+      "sample": {
+       "o1": 9,
+       "o2": 10,
+       "o3": 8,
+       "ax": 1,
+       "ay": -3
+      }
+     },
+     {
+      "op": "feed",
+      "now": 3800,
+      "sample": {
+       "o1": 9,
+       "o2": 10,
+       "o3": 3,
+       "ax": 1,
+       "ay": 0
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 4050
+     },
+     {
+      "op": "feed",
+      "now": 6150,
+      "sample": {
+       "o1": -8,
+       "o2": 5,
+       "o3": 5,
+       "ax": -3,
+       "ay": -3
+      }
+     },
+     {
+      "op": "startLearn",
+      "kind": "nod",
+      "now": 6400
+     },
+     {
+      "op": "setProfile",
+      "which": "shake",
+      "axis": 2,
+      "thr": 2
+     },
+     {
+      "op": "feed",
+      "now": 7650,
+      "sample": {
+       "o1": 12,
+       "o2": -12,
+       "o3": -4,
+       "ax": -2,
+       "ay": -1
+      }
+     }
+    ]
+   },
+   "prefs": {
+    "g_nod_axis": -1,
+    "g_nod_thr": 2
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "feeds": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "nod": null,
+     "shake": {
+      "axis": 2,
+      "thr": 2
+     },
+     "learning": "nod",
+     "prefs": {
+      "g_nod_axis": -1,
+      "g_nod_thr": 2,
+      "g_shake_axis": -1
+     },
+     "logs": []
+    }
+   }
+  }
+ ]
+}

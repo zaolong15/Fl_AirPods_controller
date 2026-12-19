@@ -1,0 +1,612 @@
+import 'package:flutter/material.dart';
+
+import '../../core/aap/aap_protocol.dart';
+import '../../core/ble/ble_battery.dart';
+import '../../core/store/pods_state.dart';
+import '../app_view_model.dart';
+import '../theme/app_theme.dart';
+import '../widgets/battery_bar.dart';
+import '../widgets/info_banner.dart';
+import '../widgets/labeled_slider.dart';
+import '../widgets/mode_chip.dart';
+import '../widgets/now_playing_entry_card.dart';
+import '../widgets/section_card.dart';
+import '../widgets/toggle_row.dart';
+
+/// First dashboard tab: now-playing entry, device/battery overview, connection
+/// pickers, noise control, hearing assist, touch, hearing protection,
+/// automation and rename.
+class ControlTab extends StatefulWidget {
+  const ControlTab({
+    super.key,
+    required this.viewModel,
+    required this.onOpenPlayer,
+  });
+
+  final AppViewModel viewModel;
+  final VoidCallback onOpenPlayer;
+
+  @override
+  State<ControlTab> createState() => _ControlTabState();
+}
+
+class _ControlTabState extends State<ControlTab> {
+  final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppViewModel vm = widget.viewModel;
+    final PodsUi ui = vm.ui;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        NowPlayingEntryCard(
+          viewModel: vm,
+          onOpen: widget.onOpenPlayer,
+        ),
+        const SizedBox(height: 12),
+        _buildDeviceCard(context, vm, ui),
+        if (!ui.connected && ui.ble != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _buildBleCard(context, ui, ui.ble!),
+        ],
+        if (!ui.connected) ...<Widget>[
+          const SizedBox(height: 12),
+          _buildBondedCard(context, vm, ui),
+        ],
+        const SizedBox(height: 12),
+        _buildNoiseCard(context, vm, ui),
+        const SizedBox(height: 12),
+        _buildAssistCard(context, vm, ui),
+        const SizedBox(height: 12),
+        _buildTouchCard(context, vm, ui),
+        const SizedBox(height: 12),
+        _buildHearingProtectionCard(context, vm, ui),
+        const SizedBox(height: 12),
+        _buildAutomationCard(context, vm, ui),
+        const SizedBox(height: 12),
+        _buildRenameCard(context, vm, ui),
+      ],
+    );
+  }
+
+  Widget _buildDeviceCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final Part leftPart = ui.swapLeftRight ? Part.right : Part.left;
+    final Part rightPart = ui.swapLeftRight ? Part.left : Part.right;
+    final Meta? meta = ui.meta;
+    return SectionCard(
+      title: ui.deviceName.isNotEmpty ? ui.deviceName : 'AirPods',
+      icon: Icons.headphones,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(ui.status, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 12),
+          BatteryBar(label: '左', battery: ui.battery[leftPart]),
+          const SizedBox(height: 8),
+          BatteryBar(label: '右', battery: ui.battery[rightPart]),
+          const SizedBox(height: 8),
+          BatteryBar(label: '盒', battery: ui.battery[Part.case_]),
+          if (meta != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              '${meta.name ?? ''} · ${meta.model ?? ''} · '
+              '固件 ${meta.firmware ?? ''}',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            '佩戴：${_earName(ui.ear.$1)} / ${_earName(ui.ear.$2)}',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              if (ui.connected || ui.connecting)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    vm.disconnectDevice();
+                  },
+                  icon: const Icon(Icons.link_off, size: 18),
+                  label: const Text('断开'),
+                ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  vm.toggleRinger();
+                },
+                icon: Icon(
+                  vm.ringerActive ? Icons.stop_circle : Icons.volume_up,
+                  size: 18,
+                ),
+                label: Text(vm.ringerActive ? '停止响铃' : '响铃定位'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBleCard(
+    BuildContext context,
+    PodsUi ui,
+    BleReading ble,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    String fmt(int? value, bool charging) {
+      final String level = value == null ? '--' : '$value%';
+      return charging ? '$level ⚡' : level;
+    }
+
+    final String left = ui.swapLeftRight
+        ? fmt(ble.right, ble.chargeR)
+        : fmt(ble.left, ble.chargeL);
+    final String right = ui.swapLeftRight
+        ? fmt(ble.left, ble.chargeL)
+        : fmt(ble.right, ble.chargeR);
+    final String box = fmt(ble.caseBattery, ble.chargeCase);
+    return SectionCard(
+      title: '离线电量（BLE 广播，实验）',
+      icon: Icons.bluetooth_searching,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('左 $left　右 $right　盒 $box', style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          Text(
+            '信号 ${ble.rssi} dBm。取的是附近信号最强的一副 AirPods，'
+            '周围有别人的可能读到别人的。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBondedCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final List<BondedDeviceInfo> devices = vm.bondedDevices;
+    return SectionCard(
+      title: '选择已配对的设备',
+      icon: Icons.devices_other,
+      trailing: IconButton(
+        onPressed: () {
+          vm.refreshBondedDevices();
+        },
+        tooltip: '刷新已配对设备',
+        icon: const Icon(Icons.refresh),
+      ),
+      child: devices.isEmpty
+          ? Text(
+              '没有已配对设备，或还没授予蓝牙权限。请先在系统设置里把 AirPods 配对。',
+              style: theme.textTheme.bodySmall,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (int i = 0; i < devices.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              devices[i].displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              devices[i].address,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.tonal(
+                        onPressed: ui.connecting
+                            ? null
+                            : () {
+                                vm.connectDevice(devices[i].address);
+                              },
+                        child: const Text('连接'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _buildNoiseCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    return SectionCard(
+      title: '噪声控制',
+      icon: Icons.tune,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final NoiseMode mode in NoiseMode.values)
+                ModeChip(
+                  label: mode.label,
+                  selected: ui.noise == mode,
+                  enabled: ui.connected,
+                  onSelected: () {
+                    vm.setNoise(mode);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LabeledSlider(
+            label: '自适应强度',
+            value: ui.adaptiveLevel,
+            enabled: ui.connected,
+            onCommit: vm.setAdaptiveLevel,
+            displayText: (int value) => '自适应强度：$value（0=放进更多环境音，100=更强降噪，'
+                '仅自适应模式有效）',
+          ),
+          const SizedBox(height: 4),
+          ToggleRow(
+            title: '对话感知（AirPods 端）',
+            value: ui.convAware == true,
+            enabled: ui.connected,
+            onChanged: (bool value) {
+              vm.setConvAware(value);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssistCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    return SectionCard(
+      title: '耳机调节 / 通透细调',
+      icon: Icons.hearing,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            '增音、音调、平衡通过 AAP 控制项 0x33 下发；'
+            '「降低环境噪声」与「自我声音增音」走 ATT 通道，本版本尚未接入。',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 6),
+          LabeledSlider(
+            label: '增音',
+            value: ui.assistAmp,
+            enabled: ui.connected,
+            onCommit: (int value) {
+              vm.setAssist(value, ui.assistTone, ui.assistBalance);
+            },
+          ),
+          LabeledSlider(
+            label: '音调',
+            value: ui.assistTone,
+            enabled: ui.connected,
+            onCommit: (int value) {
+              vm.setAssist(ui.assistAmp, value, ui.assistBalance);
+            },
+          ),
+          LabeledSlider(
+            label: '平衡',
+            value: ui.assistBalance,
+            enabled: ui.connected,
+            onCommit: (int value) {
+              vm.setAssist(ui.assistAmp, ui.assistTone, value);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTouchCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    return SectionCard(
+      title: '触控',
+      icon: Icons.touch_app,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('长按耳机柄的动作', style: theme.textTheme.bodySmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (int i = 0; i < AapCtl.CLICK_HOLD_LABELS.length; i++)
+                ModeChip(
+                  label: AapCtl.CLICK_HOLD_LABELS[i],
+                  selected: ui.clickHold == i,
+                  enabled: ui.connected,
+                  onSelected: () {
+                    vm.setClickHold(i);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '取值顺序按 Apple 设置页推断，耳机回包后选中项会自动纠正。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHearingProtectionCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    return SectionCard(
+      title: '听力保护',
+      icon: Icons.shield,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ToggleRow(
+            title: '降低高音量 / 听力保护',
+            value: ui.hearingProtect,
+            enabled: ui.connected,
+            onChanged: (bool value) {
+              vm.setHearingProtect(value);
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '上限等级：${ui.ppeCap == 0 ? '未设置' : '档 ${ui.ppeCap}'}',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final int level in const <int>[1, 2, 3])
+                ModeChip(
+                  label: '档 $level',
+                  selected: ui.ppeCap == level,
+                  enabled: ui.connected,
+                  onSelected: () {
+                    vm.setPpeCap(level);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Pro 3 的 EN 352 保护把上限压到 82 dBA；这里下发的是耳机端等级，'
+            '具体分贝由固件决定。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAutomationCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    return SectionCard(
+      title: '自动化',
+      icon: Icons.autorenew,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ToggleRow(
+            title: '摘下耳机自动暂停 / 戴上恢复',
+            value: ui.autoPause,
+            onChanged: vm.setAutoPause,
+          ),
+          ToggleRow(
+            title: '摘下任意一只就暂停',
+            value: ui.pauseOnAnyRemoval,
+            onChanged: vm.setPauseOnAnyRemoval,
+          ),
+          ToggleRow(
+            title: '你说话时自动降低媒体音量',
+            value: ui.caDuck,
+            onChanged: vm.setCaDuck,
+          ),
+          ToggleRow(
+            title: '交换左右电量显示（若与实际相反）',
+            value: ui.swapLeftRight,
+            onChanged: vm.setSwapLeftRight,
+          ),
+          ToggleRow(
+            title: '待命模式：AirPods 连上手机后自动接管（常驻通知）',
+            value: ui.standby,
+            onChanged: (bool value) {
+              vm.setStandby(value);
+            },
+          ),
+          if (ui.standby && ui.deviceAddress.isEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            const InfoBanner(
+              tone: InfoBannerTone.warning,
+              message: '待命需要先手动连接成功一次，用来记住你的 AirPods。',
+            ),
+          ],
+          ToggleRow(
+            title: '连不上时用 BLE 广播读取电量（实验）',
+            value: ui.bleFallback,
+            onChanged: vm.setBleFallback,
+          ),
+          ToggleRow(
+            title: '来电时点头接听 / 摇头拒接',
+            value: ui.gestureCalls,
+            onChanged: (bool value) {
+              vm.setGestureCalls(value);
+            },
+          ),
+          if (vm.isXiaomi || vm.isHyperOs) ...<Widget>[
+            const SizedBox(height: 12),
+            _buildXiaomiGuidance(context, vm),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildXiaomiGuidance(BuildContext context, AppViewModel vm) {
+    final ThemeData theme = Theme.of(context);
+    final String version = (vm.hyperOsVersion ?? '').trim();
+    final String systemName = vm.isHyperOs
+        ? (version.isEmpty ? 'Xiaomi HyperOS' : 'Xiaomi HyperOS $version')
+        : '小米系统';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        InfoBanner(
+          tone: InfoBannerTone.warning,
+          title: '$systemName 适配建议',
+          message: '小米系统请把本 App 设为「无限制」省电策略并允许自启动，'
+              '否则待命模式会被系统杀掉。',
+        ),
+        if (vm.isHyperOs) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'HyperOS 3 / 4 的后台限制更严格：请允许自启动，并把省电策略设为「无限制」。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            OutlinedButton(
+              onPressed: vm.openAutostartSettings,
+              child: const Text('打开自启动设置'),
+            ),
+            OutlinedButton(
+              onPressed: vm.openBatterySettings,
+              child: const Text('打开电池设置'),
+            ),
+            FilledButton.tonal(
+              onPressed: () {
+                vm.requestIgnoreBatteryOptimizations();
+              },
+              child: const Text('忽略电池优化'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRenameCard(
+    BuildContext context,
+    AppViewModel vm,
+    PodsUi ui,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool canApply =
+        ui.connected && _nameController.text.trim().isNotEmpty;
+    return SectionCard(
+      title: '重命名',
+      icon: Icons.edit,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            controller: _nameController,
+            onChanged: (String _) {
+              setState(() {});
+            },
+            onSubmitted: (String value) {
+              if (ui.connected && value.trim().isNotEmpty) {
+                vm.rename(value);
+              }
+            },
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: '新名称',
+              filled: true,
+              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: canApply
+                  ? () {
+                      vm.rename(_nameController.text);
+                    }
+                  : null,
+              child: const Text('应用'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '改名后需要在系统里取消配对再重新配对，名字才会在安卓端生效。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _earName(Ear ear) {
+  return switch (ear) {
+    Ear.inEar => 'IN_EAR',
+    Ear.out => 'OUT',
+    Ear.inCase => 'IN_CASE',
+    Ear.unknown => 'UNKNOWN',
+  };
+}

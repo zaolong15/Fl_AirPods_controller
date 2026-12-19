@@ -1,3 +1,9 @@
+import 'aap_adapter.dart';
+import 'ble_adapter.dart';
+import 'effects_adapter.dart';
+import 'gestures_adapter.dart';
+import 'head_codec_adapter.dart';
+import 'media_adapter.dart';
 import 'proto_adapter.dart';
 import 'registry.dart';
 
@@ -10,5 +16,11 @@ export 'registry.dart';
 DiffAdapterRegistry buildDiffAdapters() {
   final DiffAdapterRegistry registry = DiffAdapterRegistry();
   registerProtoAdapters(registry);
+  registerHeadCodecAdapters(registry);
+  registerAapAdapters(registry);
+  registerGesturesAdapters(registry);
+  registerEffectsAdapters(registry);
+  registerBleAdapters(registry);
+  registerMediaAdapters(registry);
   return registry;
 }

@@ -41,6 +41,11 @@ val syncLegacySources = tasks.register<Sync>("syncLegacySources") {
             "app/podsbridge/aap/Aap.kt",
             "app/podsbridge/aap/AapCtl.kt",
             "app/podsbridge/aap/Transport.kt",
+            "app/podsbridge/PodsStore.kt",
+            "app/podsbridge/Gestures.kt",
+            "app/podsbridge/audio/Effects.kt",
+            "app/podsbridge/ble/BleBattery.kt",
+            "app/podsbridge/media/MediaStore.kt",
         )
     }
     into(layout.buildDirectory.dir("legacy-src"))

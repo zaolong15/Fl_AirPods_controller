@@ -15,7 +15,11 @@ legacy-harness --cases <cases.json>     # {cases:[{id,command,input,prefs?}]} ->
 legacy-harness --verify test/fixtures/aap/aap_core.json
 ```
 
-命令列表：`proto.readAll`、`head.parseMap/encodeMap/numbers/decode/describe/calibrate/loadMap`、`aap.parse/parseAll/parseHeadFields/hex/unhex/constants/command`（M1–M3）。后续模块按需在 `build.gradle.kts` 的 `include(...)` 中追加旧文件并扩展命令。
+命令列表：
+- M1–M3（`test/fixtures/aap/aap_core.json`，749 条）：`proto.readAll`、`head.parseMap/encodeMap/numbers/decode/describe/calibrate/loadMap`、`aap.parse/parseAll/parseHeadFields/hex/unhex/constants/command`
+- M4–M7（`test/fixtures/{gestures,effects,ble,media}/*.json`，276 条）：`gestures.scenario`、`effects.scenario`、`ble.scenario`、`media.eval`、`media.scenario`
+
+生成器：`tool/corpus/gen_aap_fixtures.py`（M1–M3）、`tool/corpus/gen_core_fixtures.py`（M4–M7，支持 `--module` 与 `--out-dir`，固定随机种子）。
 
 ## `corpus/gen_aap_fixtures.py`
 
@@ -33,8 +37,15 @@ python tool/corpus/gen_aap_fixtures.py --java "<path-to-java.exe>"
 
 ```bash
 dart run tool/diff_runner.dart --check-fixtures --fixtures test/fixtures
-dart run tool/diff_runner.dart --fixtures test/fixtures                 # 有 pending 则失败
+dart run tool/diff_runner.dart --fixtures test/fixtures                 # 严格：有 pending 或差异则失败
 dart run tool/diff_runner.dart --allow-pending --fixtures test/fixtures # 迁移期间允许 pending
+```
+
+无 Flutter SDK 时可运行纯 Dart 校验（自动复制 `lib/core`、`tool/diff*`、核心测试与夹具到 scratch 包，替换 `flutter_test`→`test`，再执行 analyze/test/diff）：
+
+```bash
+python tool/local_pure_check.py --dart <path-to-dart.exe> --strict-diff
+# 可选：--exclude lib/core/service（跳过正在开发中的目录）
 ```
 
 夹具格式（schema 1）：

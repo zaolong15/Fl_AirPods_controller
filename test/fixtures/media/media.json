@@ -1,0 +1,2709 @@
+{
+ "schema": 1,
+ "module": "media",
+ "description": "M7 media/MediaStore golden cases (NowPlaying.positionAt Float32 semantics, hasMedia, MediaStore update/clear) captured from legacy Kotlin via tool/legacy_harness.",
+ "legacySources": [
+  "legacy/app/src/main/java/app/podsbridge/media/MediaStore.kt"
+ ],
+ "cases": [
+  {
+   "id": "media/eval-defaults",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {},
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": false,
+     "results": [
+      false,
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-title-only",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "Song",
+     "playing": false,
+     "positionMs": 123,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0,
+     "source": "app"
+    },
+    "now": 999999,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 999999
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true,
+      123
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-art-only",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "",
+     "artist": "",
+     "hasArt": true,
+     "playing": false,
+     "positionMs": 5,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 100,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true,
+      5
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-artist-source-no-media",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "",
+     "artist": "Artist",
+     "hasArt": false,
+     "source": "com.x"
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": false,
+     "results": [
+      false,
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-title-space",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": " "
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-paused-clamps",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": false,
+     "positionMs": -500,
+     "durationMs": 1000
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-paused-clamps-high",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": false,
+     "positionMs": 1500,
+     "durationMs": 1000
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      1000
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-paused-negative-duration-negative-pos",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": false,
+     "positionMs": -500,
+     "durationMs": -5
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-paused-duration-zero",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": false,
+     "positionMs": 5000,
+     "durationMs": 0
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      5000
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-playing-speed1",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 2000,
+     "speed": 1.0,
+     "durationMs": 10000
+    },
+    "now": 5000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 5000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      4000
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-playing-speed0",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 0,
+     "speed": 0.0,
+     "durationMs": 0
+    },
+    "now": 10000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      1000
+     ],
+     "speedBits": "00000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-playing-negative-speed-positive",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 5000,
+     "updatedAt": 0,
+     "speed": -2.0,
+     "durationMs": 0
+    },
+    "now": 1000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      3000
+     ],
+     "speedBits": "c0000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-playing-negative-speed-clamped-zero",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 0,
+     "speed": -2.0,
+     "durationMs": 0
+    },
+    "now": 5000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 5000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      0
+     ],
+     "speedBits": "c0000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-elapsed-negative-coerced-zero",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 2000,
+     "updatedAt": 5000,
+     "speed": 2.0,
+     "durationMs": 0
+    },
+    "now": 4000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 4000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      2000
+     ],
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-duration-positive-clamp",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 9000,
+     "updatedAt": 0,
+     "speed": 2.0,
+     "durationMs": 10000
+    },
+    "now": 1000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      10000
+     ],
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-duration-negative-no-clamp",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 0,
+     "speed": 2.0,
+     "durationMs": -100
+    },
+    "now": 1000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      3000
+     ],
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-position-negative-playing-clamped",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": -1000,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 100,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-duration-zero-playing",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 2000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 2000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      3000
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-large-elapsed-speed1",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      10000000000
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-large-elapsed-speed1.1",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 123,
+     "updatedAt": 0,
+     "speed": 1.1,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      11000000635
+     ],
+     "speedBits": "3f8ccccd"
+    }
+   }
+  },
+  {
+   "id": "media/eval-large-elapsed-speed1.5",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 1.5,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      15000000512
+     ],
+     "speedBits": "3fc00000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-large-elapsed-speed1e-7",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 1e-07,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      1000
+     ],
+     "speedBits": "33d6bf95"
+    }
+   }
+  },
+  {
+   "id": "media/eval-float-mantissa-2^24+1",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 16777217,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 16777217
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      16777216
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-float-mantissa-2^24+3",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 1.0,
+     "durationMs": 0
+    },
+    "now": 16777219,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 16777219
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      16777220
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-speedbits-0.1",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 0.1,
+     "durationMs": 0
+    },
+    "now": 1000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      100
+     ],
+     "speedBits": "3dcccccd"
+    }
+   }
+  },
+  {
+   "id": "media/eval-speedbits-negative-zero",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 777,
+     "updatedAt": 0,
+     "speed": -0.0,
+     "durationMs": 0
+    },
+    "now": 1000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      777
+     ],
+     "speedBits": "80000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-speedbits-16777217",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 16777217.0,
+     "durationMs": 0
+    },
+    "now": 1,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      16777216
+     ],
+     "speedBits": "4b800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-speedbits-1e10",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 10000000000.0,
+     "durationMs": 0
+    },
+    "now": 1,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      10000000000
+     ],
+     "speedBits": "501502f9"
+    }
+   }
+  },
+  {
+   "id": "media/eval-speed-max-float-saturates",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 0,
+     "updatedAt": 0,
+     "speed": 3.4028235e+38,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      9223372036854775807
+     ],
+     "speedBits": "7f7fffff"
+    }
+   }
+  },
+  {
+   "id": "media/eval-overflow-with-position-wraps",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 1000,
+     "updatedAt": 0,
+     "speed": 3.4028235e+38,
+     "durationMs": 0
+    },
+    "now": 10000000000,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      0
+     ],
+     "speedBits": "7f7fffff"
+    }
+   }
+  },
+  {
+   "id": "media/eval-multiple-queries",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "playing": true,
+     "positionMs": 5000,
+     "updatedAt": 1000,
+     "speed": 0.5,
+     "durationMs": 20000
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "positionAt",
+      "now": 3000
+     },
+     {
+      "op": "positionAt",
+      "now": 5000
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 1000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      5000,
+      6000,
+      7000,
+      true,
+      20000
+     ],
+     "speedBits": "3f000000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-has-media-order",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "",
+     "hasArt": true,
+     "artist": "X"
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true,
+      true,
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-seed-number",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "seed": 123456789
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true,
+      0
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-seed-negative",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "",
+     "seed": -1
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": false,
+     "results": [
+      false
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-seed-hex-string",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "seed": "#FF00AA"
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/eval-seed-null",
+   "command": "media.eval",
+   "input": {
+    "nowPlaying": {
+     "title": "T",
+     "seed": null
+    },
+    "now": 0,
+    "queries": [
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "hasMedia": true,
+     "results": [
+      true
+     ],
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-empty",
+   "command": "media.scenario",
+   "input": {
+    "steps": []
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [],
+     "state": {
+      "title": "",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-update-full",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "artist": "Artist",
+       "hasArt": true,
+       "playing": true,
+       "positionMs": 1000,
+       "updatedAt": 500,
+       "speed": 1.5,
+       "durationMs": 10000,
+       "seed": 255,
+       "source": "com.app"
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      1750,
+      true
+     ],
+     "state": {
+      "title": "Song",
+      "artist": "Artist",
+      "hasArt": true,
+      "playing": true,
+      "positionMs": 1000,
+      "updatedAt": 500,
+      "speed": 1.5,
+      "durationMs": 10000,
+      "seed": 255,
+      "source": "com.app",
+      "hasMedia": true
+     },
+     "speedBits": "3fc00000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-partial-update-retains",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T1",
+       "playing": true,
+       "positionMs": 1000,
+       "updatedAt": 0,
+       "speed": 1.0,
+       "durationMs": 5000
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "A",
+       "speed": 2.0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      3000,
+      true
+     ],
+     "state": {
+      "title": "T1",
+      "artist": "A",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 1000,
+      "updatedAt": 0,
+      "speed": 2.0,
+      "durationMs": 5000,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-hasart-toggle",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "",
+       "hasArt": true
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "hasArt": false
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "X"
+      }
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true,
+      false,
+      true
+     ],
+     "state": {
+      "title": "X",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-title-clear-and-art",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "x"
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": ""
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "hasArt": true
+      }
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true,
+      false,
+      true
+     ],
+     "state": {
+      "title": "",
+      "artist": "",
+      "hasArt": true,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-clear-resets",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "artist": "A",
+       "hasArt": true,
+       "playing": true,
+       "positionMs": 2000,
+       "updatedAt": 100,
+       "speed": 2.0,
+       "durationMs": 5000,
+       "seed": 7,
+       "source": "s"
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 200
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      2200,
+      true,
+      false
+     ],
+     "state": {
+      "title": "",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-clear-then-update",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 500,
+       "updatedAt": 0,
+       "speed": 3.0,
+       "durationMs": 1000
+      }
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "OnlyArtist"
+      }
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      false
+     ],
+     "state": {
+      "title": "",
+      "artist": "OnlyArtist",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-seed-set-retain-clear",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "seed": 123
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "T"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "seed": null
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "seed": 456
+      }
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      false
+     ],
+     "state": {
+      "title": "",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-position-sequence",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 1000,
+       "updatedAt": 0,
+       "speed": 2.0,
+       "durationMs": 5000
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 0
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "positionAt",
+      "now": 2000
+     },
+     {
+      "op": "positionAt",
+      "now": 3000
+     },
+     {
+      "op": "positionAt",
+      "now": 10000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      1000,
+      3000,
+      5000,
+      5000,
+      5000
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 1000,
+      "updatedAt": 0,
+      "speed": 2.0,
+      "durationMs": 5000,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-paused-vs-playing",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": false,
+       "positionMs": 1000,
+       "updatedAt": 0,
+       "speed": 3.0,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 2000
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": true,
+       "updatedAt": 2000
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 3000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      1000,
+      4000
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 1000,
+      "updatedAt": 2000,
+      "speed": 3.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "40400000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-negative-speed",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 5000,
+       "updatedAt": 0,
+       "speed": -1.0,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "positionAt",
+      "now": 6000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      4000,
+      0
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 5000,
+      "updatedAt": 0,
+      "speed": -1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "bf800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-large-elapsed",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 0,
+       "updatedAt": 0,
+       "speed": 1.1,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      11000000512
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.1,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "3f8ccccd"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-speed-negative-zero",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 777,
+       "updatedAt": 0,
+       "speed": -0.0,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      777
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 777,
+      "updatedAt": 0,
+      "speed": -0.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "80000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-overflow-wrap",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "playing": true,
+       "positionMs": 1000,
+       "updatedAt": 0,
+       "speed": 3.4028235e+38,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 10000000000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      0
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 1000,
+      "updatedAt": 0,
+      "speed": 3.4028235e+38,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "7f7fffff"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-update-empty-noop",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {}
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-null-fields-ignored-except-seed",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "T",
+       "speed": 2.0,
+       "seed": 9
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": null,
+       "speed": null,
+       "seed": null
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "positionAt",
+      "now": 100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true,
+      0
+     ],
+     "state": {
+      "title": "T",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 2.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": true
+     },
+     "speedBits": "40000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-many-updates",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "A",
+       "artist": "a",
+       "playing": true,
+       "positionMs": 0,
+       "updatedAt": 0,
+       "speed": 1.0,
+       "durationMs": 10000
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 1000
+     },
+     {
+      "op": "update",
+      "fields": {
+       "positionMs": 5000,
+       "updatedAt": 1000
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 2000
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": false
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 3000
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": ""
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      1000,
+      6000,
+      5000,
+      false,
+      false
+     ],
+     "state": {
+      "title": "",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 0,
+      "updatedAt": 0,
+      "speed": 1.0,
+      "durationMs": 0,
+      "seed": null,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-00",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "hasArt": false,
+       "playing": false,
+       "speed": -0.0,
+       "source": "player"
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "positionAt",
+      "now": 10000005300
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "",
+       "artist": "艺人",
+       "hasArt": true,
+       "playing": false,
+       "positionMs": 3236,
+       "updatedAt": 642,
+       "durationMs": 10000,
+       "seed": null,
+       "source": ""
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "曲目",
+       "artist": "",
+       "hasArt": false,
+       "updatedAt": 2687,
+       "speed": 0.5,
+       "durationMs": 10000,
+       "source": "player"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true,
+      0
+     ],
+     "state": {
+      "title": "曲目",
+      "artist": "",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 3236,
+      "updatedAt": 2687,
+      "speed": 0.5,
+      "durationMs": 10000,
+      "seed": null,
+      "source": "player",
+      "hasMedia": true
+     },
+     "speedBits": "3f000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-01",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "clear"
+     },
+     {
+      "op": "positionAt",
+      "now": 10000005100
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "hasArt": true,
+       "playing": true,
+       "positionMs": 3993,
+       "speed": 1e-07,
+       "durationMs": 1000,
+       "source": ""
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "artist": "A",
+       "playing": true,
+       "positionMs": 457,
+       "updatedAt": 4473,
+       "durationMs": 5000,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": false,
+       "positionMs": 1927,
+       "updatedAt": 4354,
+       "speed": 1.0,
+       "durationMs": -100
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      0
+     ],
+     "state": {
+      "title": "Song",
+      "artist": "A",
+      "hasArt": true,
+      "playing": false,
+      "positionMs": 1927,
+      "updatedAt": 4354,
+      "speed": 1.0,
+      "durationMs": -100,
+      "seed": null,
+      "source": "com.music",
+      "hasMedia": true
+     },
+     "speedBits": "3f800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-02",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "title": "",
+       "artist": "艺人",
+       "speed": 0.1,
+       "durationMs": -100,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "曲目",
+       "artist": "A",
+       "hasArt": false,
+       "playing": false,
+       "positionMs": 5361,
+       "updatedAt": 3020
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "A",
+       "positionMs": 538,
+       "updatedAt": 1545,
+       "speed": 1.5,
+       "durationMs": 5000
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "曲目",
+       "playing": true,
+       "positionMs": 7760
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": false,
+       "positionMs": 7648,
+       "durationMs": -100
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [],
+     "state": {
+      "title": "曲目",
+      "artist": "A",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 7648,
+      "updatedAt": 1545,
+      "speed": 1.5,
+      "durationMs": -100,
+      "seed": null,
+      "source": "com.music",
+      "hasMedia": true
+     },
+     "speedBits": "3fc00000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-03",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "hasArt": true,
+       "playing": false,
+       "positionMs": 4360,
+       "updatedAt": 2898,
+       "speed": 1.5,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "",
+       "hasArt": false,
+       "positionMs": 3617,
+       "updatedAt": 338
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": " ",
+       "playing": true,
+       "updatedAt": -632,
+       "speed": 1.5,
+       "durationMs": 1000,
+       "source": "player"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": true,
+       "positionMs": 3080,
+       "updatedAt": 1026,
+       "speed": 1.5
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "",
+       "positionMs": 1934,
+       "updatedAt": 3022,
+       "durationMs": -100,
+       "seed": null
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [],
+     "state": {
+      "title": " ",
+      "artist": "",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": 1934,
+      "updatedAt": 3022,
+      "speed": 1.5,
+      "durationMs": -100,
+      "seed": null,
+      "source": "player",
+      "hasMedia": true
+     },
+     "speedBits": "3fc00000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-04",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "positionAt",
+      "now": 19122
+     },
+     {
+      "op": "positionAt",
+      "now": 2100
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "A",
+       "playing": true,
+       "positionMs": 1572,
+       "durationMs": -100
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 7100
+     },
+     {
+      "op": "positionAt",
+      "now": 10000006100
+     },
+     {
+      "op": "update",
+      "fields": {
+       "updatedAt": -551,
+       "speed": -0.0,
+       "durationMs": 10000,
+       "seed": 42,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": " ",
+       "hasArt": false,
+       "playing": true,
+       "positionMs": -321,
+       "updatedAt": -643,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 13100
+     },
+     {
+      "op": "positionAt",
+      "now": 10000012100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      0,
+      0,
+      8672,
+      10000007716,
+      0,
+      0
+     ],
+     "state": {
+      "title": " ",
+      "artist": "A",
+      "hasArt": false,
+      "playing": true,
+      "positionMs": -321,
+      "updatedAt": -643,
+      "speed": -0.0,
+      "durationMs": 10000,
+      "seed": 42,
+      "source": "com.music",
+      "hasMedia": true
+     },
+     "speedBits": "80000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-05",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "clear"
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": true,
+       "positionMs": 1295,
+       "updatedAt": 2843,
+       "speed": 0.5
+      }
+     },
+     {
+      "op": "positionAt",
+      "now": 8100
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "artist": "",
+       "hasArt": true,
+       "playing": false,
+       "updatedAt": 3314,
+       "speed": 1e-07
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "positionMs": 6852,
+       "updatedAt": 4683,
+       "speed": -1.0,
+       "durationMs": 10000,
+       "seed": null,
+       "source": "player"
+      }
+     },
+     {
+      "op": "hasMedia"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      false,
+      3923,
+      false,
+      true
+     ],
+     "state": {
+      "title": "Song",
+      "artist": "",
+      "hasArt": true,
+      "playing": false,
+      "positionMs": 6852,
+      "updatedAt": 4683,
+      "speed": -1.0,
+      "durationMs": 10000,
+      "seed": null,
+      "source": "player",
+      "hasMedia": true
+     },
+     "speedBits": "bf800000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-06",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "positionAt",
+      "now": -1500
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "updatedAt": -412,
+       "speed": 16777217.0
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "A",
+       "hasArt": true,
+       "positionMs": 910,
+       "updatedAt": 1839,
+       "durationMs": 10000
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "playing": true
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "艺人",
+       "hasArt": false,
+       "playing": false,
+       "updatedAt": 1800,
+       "speed": 0.0
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "",
+       "artist": "A",
+       "playing": false,
+       "positionMs": 3204,
+       "durationMs": 5000,
+       "seed": 2147483647
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      0,
+      false
+     ],
+     "state": {
+      "title": "",
+      "artist": "A",
+      "hasArt": false,
+      "playing": false,
+      "positionMs": 3204,
+      "updatedAt": 1800,
+      "speed": 0.0,
+      "durationMs": 5000,
+      "seed": 2147483647,
+      "source": "",
+      "hasMedia": false
+     },
+     "speedBits": "00000000"
+    }
+   }
+  },
+  {
+   "id": "media/scenario-random-07",
+   "command": "media.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "update",
+      "fields": {
+       "positionMs": 4103,
+       "updatedAt": 3063,
+       "speed": 16777217.0,
+       "durationMs": 0,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "speed": -0.0,
+       "seed": null,
+       "source": ""
+      }
+     },
+     {
+      "op": "clear"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "曲目",
+       "positionMs": 4501,
+       "updatedAt": 4167,
+       "source": "com.music"
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "playing": true,
+       "positionMs": 6846,
+       "durationMs": 1000
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "artist": "A",
+       "hasArt": false,
+       "playing": true,
+       "positionMs": 7203,
+       "durationMs": 0
+      }
+     },
+     {
+      "op": "hasMedia"
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": " ",
+       "artist": "",
+       "hasArt": false,
+       "positionMs": 2944,
+       "updatedAt": 2227,
+       "speed": -0.0,
+       "seed": null
+      }
+     },
+     {
+      "op": "update",
+      "fields": {
+       "title": "Song",
+       "artist": "",
+       "hasArt": true,
+       "positionMs": 6288,
+       "speed": 1.5
+      }
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "results": [
+      true
+     ],
+     "state": {
+      "title": "Song",
+      "artist": "",
+      "hasArt": true,
+      "playing": true,
+      "positionMs": 6288,
+      "updatedAt": 2227,
+      "speed": 1.5,
+      "durationMs": 0,
+      "seed": null,
+      "source": "com.music",
+      "hasMedia": true
+     },
+     "speedBits": "3fc00000"
+    }
+   }
+  }
+ ]
+}

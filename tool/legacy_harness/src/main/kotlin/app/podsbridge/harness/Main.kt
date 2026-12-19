@@ -1,7 +1,25 @@
 package app.podsbridge.harness
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeScanner
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanRecord
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.media.audiofx.FakeAudio
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import app.podsbridge.Gestures
+import app.podsbridge.PodsController
+import app.podsbridge.PodsStore
+import app.podsbridge.PodsUi
 import app.podsbridge.Prefs
 import app.podsbridge.aap.Aap
 import app.podsbridge.aap.AapCtl
@@ -10,6 +28,12 @@ import app.podsbridge.aap.HeadCodec
 import app.podsbridge.aap.HeadSample
 import app.podsbridge.aap.NoiseMode
 import app.podsbridge.aap.ProtoReader
+import app.podsbridge.audio.Effects
+import app.podsbridge.audio.FxUi
+import app.podsbridge.ble.BleBattery
+import app.podsbridge.ble.BleReading
+import app.podsbridge.media.MediaStore
+import app.podsbridge.media.NowPlaying
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
@@ -17,6 +41,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -66,15 +91,61 @@ private class FakeSharedPreferences(private val values: MutableMap<String, Any>)
     }
 }
 
-private class FakeContext(private val prefs: SharedPreferences) : Context() {
+private class FakeBluetoothLeScanner : BluetoothLeScanner() {
+    var active: Boolean = false
+    var failStart: Boolean = false
+    var failStop: Boolean = false
+    var callback: ScanCallback? = null
+    val startCalls: MutableList<String> = ArrayList()
+    val stopCalls: MutableList<Int> = ArrayList()
+
+    override fun startScan(filters: List<ScanFilter>, settings: ScanSettings, callback: ScanCallback) {
+        if (failStart) throw IllegalStateException("fake scan start failure")
+        active = true
+        this.callback = callback
+        startCalls.add("start")
+    }
+
+    override fun stopScan(callback: ScanCallback) {
+        if (failStop) throw IllegalStateException("fake scan stop failure")
+        active = false
+        this.callback = null
+        stopCalls.add(1)
+    }
+}
+
+private val fakePrefs = FakeSharedPreferences(prefsBacking)
+private var fakeScanner = FakeBluetoothLeScanner()
+private val registeredReceivers = ArrayList<BroadcastReceiver>()
+
+private class FakeContext(
+    private val prefs: SharedPreferences,
+    private val bluetooth: BluetoothManager? = null,
+) : Context() {
     override val applicationContext: Context
         get() = this
 
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T> getSystemService(serviceClass: Class<T>): T? =
+        if (bluetooth != null && serviceClass == BluetoothManager::class.java) bluetooth as T else null
+
+    override fun registerReceiver(receiver: BroadcastReceiver, filter: IntentFilter): Intent? {
+        registeredReceivers.add(receiver)
+        return null
+    }
+
+    override fun unregisterReceiver(receiver: BroadcastReceiver) {
+        registeredReceivers.remove(receiver)
+    }
 }
 
+private fun newFakeContext(): Context =
+    FakeContext(fakePrefs, BluetoothManager(BluetoothAdapter(fakeScanner)))
+
 private fun initPrefs() {
-    Prefs.init(FakeContext(FakeSharedPreferences(prefsBacking)))
+    Prefs.init(FakeContext(fakePrefs))
 }
 
 fun main(args: Array<String>) {
@@ -131,18 +202,7 @@ private fun runVerify(file: File) {
 }
 
 private fun evaluateCase(case: JsonObject): JsonObject {
-    prefsBacking.clear()
-    val prefs = case.getAsJsonObject("prefs")
-    if (prefs != null) {
-        for ((k, v) in prefs.entrySet()) {
-            val p = v.asJsonPrimitive
-            prefsBacking[k] = when {
-                p.isBoolean -> p.asBoolean
-                p.isNumber -> p.asInt
-                else -> p.asString
-            }
-        }
-    }
+    resetCase(case.getAsJsonObject("prefs"))
     val command = case.req("command").asString
     val input = case.getAsJsonObject("input") ?: JsonObject()
     return try {
@@ -175,6 +235,11 @@ private fun dispatch(command: String, input: JsonObject): JsonObject = when (com
     "aap.unhex" -> JsonObject().apply { add("bytes", bytesToJson(Aap.unhex(input.req("text").asString))) }
     "aap.constants" -> cmdAapConstants()
     "aap.command" -> cmdAapCommand(input)
+    "gestures.scenario" -> cmdGesturesScenario(input)
+    "effects.scenario" -> cmdEffectsScenario(input)
+    "ble.scenario" -> cmdBleScenario(input)
+    "media.eval" -> cmdMediaEval(input)
+    "media.scenario" -> cmdMediaScenario(input)
     else -> throw IllegalArgumentException("unknown command: $command")
 }
 
@@ -318,10 +383,375 @@ private fun cmdAapCommand(input: JsonObject): JsonObject {
     }
 }
 
+// ---------- M4-M7 state reset ----------
+
+private fun resetCase(prefs: JsonObject?) {
+    prefsBacking.clear()
+    if (prefs != null) {
+        for ((k, v) in prefs.entrySet()) {
+            val p = v.asJsonPrimitive
+            prefsBacking[k] = when {
+                p.isBoolean -> p.asBoolean
+                p.isNumber -> p.asInt
+                else -> p.asString
+            }
+        }
+    }
+    PodsStore.state.value = PodsUi()
+    PodsController.link = null
+    resetGestures()
+    resetEffects()
+    resetBle()
+    MediaStore.state.value = NowPlaying()
+    MediaStore.listenerConnected.value = false
+    registeredReceivers.clear()
+}
+
+private fun setPrivateField(target: Any, name: String, value: Any?) {
+    val f = target.javaClass.getDeclaredField(name)
+    f.isAccessible = true
+    f.set(target, value)
+}
+
+private fun getPrivateField(target: Any, name: String): Any? {
+    val f = target.javaClass.getDeclaredField(name)
+    f.isAccessible = true
+    return f.get(target)
+}
+
+private fun resetGestures() {
+    Gestures.nod = null
+    Gestures.shake = null
+    setPrivateField(Gestures, "learning", null)
+    setPrivateField(Gestures, "recStart", 0L)
+    (getPrivateField(Gestures, "recMin") as IntArray).fill(0)
+    (getPrivateField(Gestures, "recMax") as IntArray).fill(0)
+    (getPrivateField(Gestures, "win") as MutableCollection<*>).clear()
+    setPrivateField(Gestures, "cooldownUntil", 0L)
+}
+
+private fun resetEffects() {
+    Effects.ui.value = FxUi()
+    (getPrivateField(Effects, "chains") as MutableMap<*, *>).clear()
+    FakeAudio.reset()
+}
+
+private fun resetBle() {
+    setPrivateField(BleBattery, "cb", null)
+    fakeScanner = FakeBluetoothLeScanner()
+}
+
+// ---------- M4 Gestures ----------
+
+private fun cmdGesturesScenario(input: JsonObject): JsonObject {
+    val feeds = JsonArray()
+    val steps = input.optArr("steps") ?: JsonArray()
+    for (el in steps) {
+        val step = el.asJsonObject
+        when (val op = step.req("op").asString) {
+            "load" -> Gestures.load()
+            "startLearn" -> Gestures.startLearn(step.req("kind").asString, step.req("now").asLong)
+            "feed" -> {
+                val s = step.req("sample").asJsonObject
+                val sample = HeadSample(
+                    o1 = s.req("o1").asInt,
+                    o2 = s.req("o2").asInt,
+                    o3 = s.req("o3").asInt,
+                    ax = s.optInt("ax"),
+                    ay = s.optInt("ay"),
+                )
+                val res = Gestures.feed(sample, step.req("now").asLong)
+                if (res == null) feeds.add(JsonNull.INSTANCE) else feeds.add(res)
+            }
+            "clear" -> Gestures.clear()
+            "setProfile" -> {
+                val which = step.req("which").asString
+                val profile = Gestures.Profile(step.req("axis").asInt, step.req("thr").asInt)
+                when (which) {
+                    "nod" -> Gestures.nod = profile
+                    "shake" -> Gestures.shake = profile
+                    else -> throw IllegalArgumentException("unknown gestures profile: $which")
+                }
+            }
+            else -> throw IllegalArgumentException("unknown gestures op: $op")
+        }
+    }
+    return JsonObject().apply {
+        add("feeds", feeds)
+        add("nod", profileToJson(Gestures.nod))
+        add("shake", profileToJson(Gestures.shake))
+        addProperty("learning", Gestures.learning)
+        add("prefs", snapshotPrefs())
+        add("logs", normalizedLogs())
+    }
+}
+
+private fun profileToJson(p: Gestures.Profile?): JsonElement {
+    if (p == null) return JsonNull.INSTANCE
+    return JsonObject().apply {
+        addProperty("axis", p.axis)
+        addProperty("thr", p.thr)
+    }
+}
+
+private val logTimePrefix = Regex("^\\[\\d{2}:\\d{2}:\\d{2}] ")
+
+private fun normalizedLogs(): JsonArray = JsonArray().apply {
+    for (raw in PodsStore.state.value.logs) add(logTimePrefix.replaceFirst(raw, ""))
+}
+
+// ---------- M5 Effects ----------
+
+private fun applyFakeAudioConfig(fake: JsonObject?) {
+    if (fake == null) return
+    fake.get("eqFails")?.takeUnless { it.isJsonNull }?.let { FakeAudio.eqFails = it.asBoolean }
+    fake.get("bassFails")?.takeUnless { it.isJsonNull }?.let { FakeAudio.bassFails = it.asBoolean }
+    fake.get("virtFails")?.takeUnless { it.isJsonNull }?.let { FakeAudio.virtFails = it.asBoolean }
+    val bandsEl = fake.get("numberOfBands")
+    if (bandsEl != null && !bandsEl.isJsonNull) {
+        val n = bandsEl.asInt
+        FakeAudio.numberOfBands = n
+        val freqsEl = fake.get("centerFreqs")
+        if (freqsEl == null || freqsEl.isJsonNull) {
+            val defaults = listOf(60, 230, 910, 3600, 14000)
+            FakeAudio.centerFreqsHz = List(n) { i -> defaults.getOrElse(i) { 0 } }
+        }
+    }
+    val freqsEl = fake.get("centerFreqs")
+    if (freqsEl != null && freqsEl.isJsonArray) {
+        FakeAudio.centerFreqsHz = freqsEl.asJsonArray.map { it.asInt }
+    }
+    fake.get("minLevel")?.takeUnless { it.isJsonNull }?.let { FakeAudio.minLevel = it.asInt }
+    fake.get("maxLevel")?.takeUnless { it.isJsonNull }?.let { FakeAudio.maxLevel = it.asInt }
+    fake.get("bassSupported")?.takeUnless { it.isJsonNull }?.let { FakeAudio.bassSupported = it.asBoolean }
+    fake.get("virtSupported")?.takeUnless { it.isJsonNull }?.let { FakeAudio.virtSupported = it.asBoolean }
+}
+
+private fun cmdEffectsScenario(input: JsonObject): JsonObject {
+    applyFakeAudioConfig(input.optObj("fake"))
+    val ctx = newFakeContext()
+    val steps = input.optArr("steps") ?: JsonArray()
+    for (el in steps) {
+        val step = el.asJsonObject
+        when (val op = step.req("op").asString) {
+            "load" -> Effects.load()
+            "probe" -> Effects.probe()
+            "setEnabled" -> Effects.setEnabled(step.req("on").asBoolean)
+            "setPreset" -> Effects.setPreset(step.req("name").asString)
+            "setBand" -> Effects.setBand(step.req("index").asInt, step.req("mb").asInt)
+            "setBass" -> Effects.setBass(step.req("value").asInt)
+            "setVirt" -> Effects.setVirt(step.req("value").asInt)
+            "attach" -> Effects.attach(step.req("session").asInt)
+            "release" -> Effects.release(step.req("session").asInt)
+            "register" -> Effects.register(ctx)
+            else -> throw IllegalArgumentException("unknown effects op: $op")
+        }
+    }
+    return JsonObject().apply {
+        add("fx", fxToJson(Effects.ui.value))
+        add("presetNames", JsonArray().apply { for (n in Effects.presetNames) add(n) })
+        add("prefs", snapshotPrefs())
+        add("logs", normalizedLogs())
+        add("audioCalls", JsonArray().apply { for (c in FakeAudio.calls) add(c) })
+    }
+}
+
+private fun fxToJson(fx: FxUi): JsonObject = JsonObject().apply {
+    addProperty("probed", fx.probed)
+    addProperty("enabled", fx.enabled)
+    add("freqsHz", JsonArray().apply { for (f in fx.freqsHz) add(f) })
+    addProperty("minMb", fx.minMb)
+    addProperty("maxMb", fx.maxMb)
+    add("bands", JsonArray().apply { for (b in fx.bands) add(b) })
+    addProperty("bass", fx.bass)
+    addProperty("virt", fx.virt)
+    addProperty("sessions", fx.sessions)
+    add("globalAttached", fx.globalAttached?.let { JsonPrimitive(it) } ?: JsonNull.INSTANCE)
+    addProperty("preset", fx.preset)
+}
+
+// ---------- M6 BleBattery ----------
+
+private fun bleCallback(): ScanCallback? = getPrivateField(BleBattery, "cb") as? ScanCallback
+
+private fun addNullableInt(obj: JsonObject, name: String, v: Int?) {
+    if (v == null) obj.add(name, JsonNull.INSTANCE) else obj.addProperty(name, v)
+}
+
+private fun bleSnapshotToJson(r: BleReading?): JsonElement {
+    if (r == null) return JsonNull.INSTANCE
+    return JsonObject().apply {
+        addNullableInt(this, "left", r.left)
+        addNullableInt(this, "right", r.right)
+        addNullableInt(this, "case", r.case)
+        addProperty("chargeL", r.chargeL)
+        addProperty("chargeR", r.chargeR)
+        addProperty("chargeCase", r.chargeCase)
+        addProperty("rssi", r.rssi)
+    }
+}
+
+private fun cmdBleScenario(input: JsonObject): JsonObject {
+    input.optObj("fake")?.let { fake ->
+        fake.get("startFails")?.takeUnless { it.isJsonNull }?.let { fakeScanner.failStart = it.asBoolean }
+        fake.get("stopFails")?.takeUnless { it.isJsonNull }?.let { fakeScanner.failStop = it.asBoolean }
+    }
+    val ctx = newFakeContext()
+    val snapshots = JsonArray()
+    val steps = input.optArr("steps") ?: JsonArray()
+    for (el in steps) {
+        val step = el.asJsonObject
+        when (val op = step.req("op").asString) {
+            "start" -> BleBattery.start(ctx)
+            "stop" -> BleBattery.stop(ctx)
+            "result" -> {
+                val dataEl = step.get("data")
+                val manufacturerId = step.optInt("manufacturerId", 0x004C)
+                val rssi = step.req("rssi").asInt
+                val bytes = if (dataEl == null || dataEl.isJsonNull) null else jsonToBytes(dataEl.asJsonArray)
+                val record = ScanRecord(if (bytes == null) emptyMap() else mapOf(manufacturerId to bytes))
+                val cb = bleCallback()
+                if (cb != null) cb.onScanResult(0, ScanResult(record, rssi))
+            }
+            "failed" -> {
+                val cb = bleCallback()
+                if (cb != null) {
+                    cb.onScanFailed(step.req("code").asInt)
+                    fakeScanner.active = false
+                    fakeScanner.callback = null
+                }
+            }
+            "ageBle" -> {
+                val delta = step.req("deltaMs").asLong
+                val cur = PodsStore.state.value.ble
+                if (cur != null) {
+                    PodsStore.update { it.copy(ble = cur.copy(seenAt = System.currentTimeMillis() - delta)) }
+                }
+            }
+            "stopScanFail" -> {
+                fakeScanner.failStop = step.get("on")?.takeUnless { it.isJsonNull }?.asBoolean ?: true
+            }
+            "startFail" -> {
+                fakeScanner.failStart = step.get("on")?.takeUnless { it.isJsonNull }?.asBoolean ?: true
+            }
+            else -> throw IllegalArgumentException("unknown ble op: $op")
+        }
+        snapshots.add(bleSnapshotToJson(PodsStore.state.value.ble))
+    }
+    return JsonObject().apply {
+        add("snapshots", snapshots)
+        add("ble", bleSnapshotToJson(PodsStore.state.value.ble))
+        add("logs", normalizedLogs())
+        addProperty("scanActive", fakeScanner.active)
+    }
+}
+
+// ---------- M7 MediaStore / NowPlaying ----------
+
+private fun applyNowPlayingFields(base: NowPlaying, fields: JsonObject): NowPlaying {
+    var np = base
+    fields.get("title")?.takeUnless { it.isJsonNull }?.let { np = np.copy(title = it.asString) }
+    fields.get("artist")?.takeUnless { it.isJsonNull }?.let { np = np.copy(artist = it.asString) }
+    fields.get("hasArt")?.takeUnless { it.isJsonNull }?.let {
+        np = np.copy(art = if (it.asBoolean) ImageBitmap() else null)
+    }
+    fields.get("playing")?.takeUnless { it.isJsonNull }?.let { np = np.copy(playing = it.asBoolean) }
+    fields.get("positionMs")?.takeUnless { it.isJsonNull }?.let { np = np.copy(positionMs = it.asLong) }
+    fields.get("updatedAt")?.takeUnless { it.isJsonNull }?.let { np = np.copy(updatedAt = it.asLong) }
+    fields.get("speed")?.takeUnless { it.isJsonNull }?.let { np = np.copy(speed = it.asFloat) }
+    fields.get("durationMs")?.takeUnless { it.isJsonNull }?.let { np = np.copy(durationMs = it.asLong) }
+    if (fields.has("seed")) {
+        val seedEl = fields.get("seed")
+        np = np.copy(seed = if (seedEl == null || seedEl.isJsonNull) null else Color(parseSeed(seedEl)))
+    }
+    fields.get("source")?.takeUnless { it.isJsonNull }?.let { np = np.copy(source = it.asString) }
+    return np
+}
+
+private fun parseSeed(el: JsonElement): Long = when {
+    el.isJsonPrimitive && el.asJsonPrimitive.isNumber -> el.asLong
+    el.isJsonPrimitive && el.asJsonPrimitive.isString -> {
+        val s = el.asString
+        if (s.startsWith("#")) java.lang.Long.parseLong(s.substring(1), 16) else s.toLong()
+    }
+    else -> throw IllegalArgumentException("invalid seed: $el")
+}
+
+private fun speedBitsHex(speed: Float): String =
+    String.format(java.util.Locale.US, "%08x", java.lang.Float.floatToRawIntBits(speed))
+
+private fun nowPlayingStateToJson(np: NowPlaying): JsonObject = JsonObject().apply {
+    addProperty("title", np.title)
+    addProperty("artist", np.artist)
+    addProperty("hasArt", np.art != null)
+    addProperty("playing", np.playing)
+    addProperty("positionMs", np.positionMs)
+    addProperty("updatedAt", np.updatedAt)
+    addProperty("speed", np.speed)
+    addProperty("durationMs", np.durationMs)
+    add("seed", np.seed?.let { JsonPrimitive(it.value) } ?: JsonNull.INSTANCE)
+    addProperty("source", np.source)
+    addProperty("hasMedia", np.hasMedia)
+}
+
+private fun cmdMediaEval(input: JsonObject): JsonObject {
+    val np = applyNowPlayingFields(NowPlaying(), input.req("nowPlaying").asJsonObject)
+    val results = JsonArray()
+    val queries = input.optArr("queries") ?: JsonArray()
+    for (el in queries) {
+        val q = el.asJsonObject
+        when (val op = q.req("op").asString) {
+            "positionAt" -> results.add(np.positionAt(q.req("now").asLong))
+            "hasMedia" -> results.add(np.hasMedia)
+            else -> throw IllegalArgumentException("unknown media query: $op")
+        }
+    }
+    return JsonObject().apply {
+        addProperty("hasMedia", np.hasMedia)
+        add("results", results)
+        addProperty("speedBits", speedBitsHex(np.speed))
+    }
+}
+
+private fun cmdMediaScenario(input: JsonObject): JsonObject {
+    val results = JsonArray()
+    val steps = input.optArr("steps") ?: JsonArray()
+    for (el in steps) {
+        val step = el.asJsonObject
+        when (val op = step.req("op").asString) {
+            "update" -> {
+                val fields = step.req("fields").asJsonObject
+                MediaStore.update { applyNowPlayingFields(it, fields) }
+            }
+            "clear" -> MediaStore.clear()
+            "positionAt" -> results.add(MediaStore.state.value.positionAt(step.req("now").asLong))
+            "hasMedia" -> results.add(MediaStore.state.value.hasMedia)
+            else -> throw IllegalArgumentException("unknown media step: $op")
+        }
+    }
+    val state = MediaStore.state.value
+    return JsonObject().apply {
+        add("results", results)
+        add("state", nowPlayingStateToJson(state))
+        addProperty("speedBits", speedBitsHex(state.speed))
+    }
+}
+
 // ---------- JSON helpers ----------
 
 private fun JsonObject.req(name: String): JsonElement =
     get(name) ?: throw IllegalArgumentException("missing field: $name")
+
+private fun JsonObject.optInt(name: String, default: Int = 0): Int {
+    val el = get(name) ?: return default
+    return if (el.isJsonNull) default else el.asInt
+}
+
+private fun JsonObject.optObj(name: String): JsonObject? =
+    get(name)?.takeIf { it.isJsonObject }?.asJsonObject
+
+private fun JsonObject.optArr(name: String): JsonArray? =
+    get(name)?.takeIf { it.isJsonArray }?.asJsonArray
 
 private fun jsonToBytes(arr: JsonArray): ByteArray =
     ByteArray(arr.size()) { arr[it].asInt.toByte() }

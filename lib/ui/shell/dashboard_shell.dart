@@ -1,13 +1,31 @@
 import 'package:flutter/material.dart';
 
+import '../../core/store/pods_state.dart';
+import '../app_view_model.dart';
+import '../screens/control_tab.dart';
+import '../screens/diagnostics_tab.dart';
+import '../screens/effects_tab.dart';
+import '../screens/head_tab.dart';
+import '../screens/now_playing_screen.dart';
+import '../widgets/info_banner.dart';
 import '../widgets/section_card.dart';
 
 /// Card-based dashboard shell for the four tabs: 控制 / 音效 / 头部 / 诊断.
 ///
-/// Phase 2 only establishes the visual direction and navigation skeleton; the
-/// functional pages are wired to the migrated core in modules M8-M13.
+/// The shell listens to [AppViewModel] via [ListenableBuilder], so any
+/// `notifyListeners()` call updates the app bar status, permission banner,
+/// error banner and the active page. Opening the now-playing entry swaps the
+/// whole shell for [NowPlayingScreen] (hiding the bottom navigation); closing
+/// it or pressing system back returns to the dashboard.
+///
+/// The optional [viewModel] keeps the shell buildable while the platform
+/// implementation is being wired; hosts should pass their concrete
+/// [AppViewModel]. When provided, [AppViewModel.initialize] is invoked once on
+/// mount (implementations should make it idempotent).
 class DashboardShell extends StatefulWidget {
-  const DashboardShell({super.key});
+  const DashboardShell({super.key, this.viewModel});
+
+  final AppViewModel? viewModel;
 
   @override
   State<DashboardShell> createState() => _DashboardShellState();
@@ -15,46 +33,132 @@ class DashboardShell extends StatefulWidget {
 
 class _DashboardShellState extends State<DashboardShell> {
   int _index = 0;
+  bool _playerOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.viewModel?.initialize();
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.viewModel, oldWidget.viewModel)) {
+      _playerOpen = false;
+      widget.viewModel?.initialize();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final AppViewModel? vm = widget.viewModel;
+    if (vm == null) {
+      return const _UnwiredShell();
+    }
+    return ListenableBuilder(
+      listenable: vm,
+      builder: (BuildContext context, Widget? _) {
+        if (_playerOpen) {
+          return NowPlayingScreen(
+            viewModel: vm,
+            onClose: () {
+              setState(() {
+                _playerOpen = false;
+              });
+            },
+          );
+        }
+        return _buildDashboard(context, vm);
+      },
+    );
+  }
+
+  Widget _buildDashboard(BuildContext context, AppViewModel vm) {
+    final PodsUi ui = vm.ui;
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final Widget page = switch (_index) {
+      0 => ControlTab(
+          viewModel: vm,
+          onOpenPlayer: () {
+            setState(() {
+              _playerOpen = true;
+            });
+          },
+        ),
+      1 => EffectsTab(viewModel: vm),
+      2 => HeadTab(viewModel: vm),
+      _ => DiagnosticsTab(viewModel: vm),
+    };
     return Scaffold(
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: theme.textTheme.titleLarge?.copyWith(
-          color: scheme.onSurface,
-          fontWeight: FontWeight.w600,
-        ),
-        title: const Text('PodsBridge'),
+        titleSpacing: 16,
+        title: Text('PodsBridge', style: theme.textTheme.titleLarge),
         actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Icon(Icons.graphic_eq_rounded, color: scheme.primary),
+          _StatusPill(ui: ui),
+          const SizedBox(width: 10),
+          Tooltip(
+            message: '主题色跟随专辑封面',
+            child: Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: vm.themeSeed,
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+            ),
           ),
+          const SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: <Widget>[_buildPage()],
+        child: SingleChildScrollView(
+          key: PageStorageKey<String>('tab-$_index'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (vm.lastError != null) ...<Widget>[
+                _ErrorBanner(
+                  message: vm.lastError!,
+                  onDismiss: vm.clearLastError,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (!vm.hasBluetoothPermission) ...<Widget>[
+                _PermissionCard(
+                  onGrant: () {
+                    vm.requestBluetoothPermissions();
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
+              page,
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.secondaryContainer,
         elevation: 0,
-        height: 68,
+        height: 68.0,
         selectedIndex: _index,
         onDestinationSelected: (int value) {
-          setState(() {
-            _index = value;
-          });
+          if (value != _index) {
+            setState(() {
+              _index = value;
+            });
+          }
         },
         destinations: const <NavigationDestination>[
           NavigationDestination(
@@ -81,162 +185,150 @@ class _DashboardShellState extends State<DashboardShell> {
       ),
     );
   }
-
-  Widget _buildPage() {
-    switch (_index) {
-      case 0:
-        return const _ControlPlaceholder();
-      case 1:
-        return const _EffectsPlaceholder();
-      case 2:
-        return const _HeadPlaceholder();
-      default:
-        return const _DiagnosticsPlaceholder();
-    }
-  }
 }
 
-class _ControlPlaceholder extends StatelessWidget {
-  const _ControlPlaceholder();
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.ui});
 
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SectionCard(
-          title: '设备概览',
-          child: Text(
-            '尚未连接 · 等待连接与状态模块迁入（M8–M9、M13）',
-            style: text.bodyMedium,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const SectionCard(
-          title: '快速状态',
-          child: _PlaceholderRow(
-            items: <_PlaceholderItem>[
-              _PlaceholderItem(Icons.battery_5_bar_outlined, '电量', '--'),
-              _PlaceholderItem(Icons.hearing_outlined, '降噪', '—'),
-              _PlaceholderItem(Icons.bluetooth_outlined, '通道', '未连接'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        const SectionCard(
-          title: '自动化与设备',
-          child: Text('佩戴暂停、对话压低、待命模式等设置将在模块迁移后接入。'),
-        ),
-      ],
-    );
-  }
-}
-
-class _EffectsPlaceholder extends StatelessWidget {
-  const _EffectsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SectionCard(
-          title: '均衡器与音效',
-          child: Text('系统音效与耳机端三段 EQ 将在 M5 / M13 接入。'),
-        ),
-        SizedBox(height: 12),
-        SectionCard(
-          title: '预设',
-          child: Text('预设插值与频段自适应逻辑将从 legacy Effects 迁移。'),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeadPlaceholder extends StatelessWidget {
-  const _HeadPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SectionCard(
-          title: '头部传感器',
-          child: Text('朝向与加速度、字段校准将在 M1–M3 与 M13 接入。'),
-        ),
-        SizedBox(height: 12),
-        SectionCard(
-          title: '点头 / 摇头手势',
-          child: Text('手势录入与识别将在 M4 接入。'),
-        ),
-      ],
-    );
-  }
-}
-
-class _DiagnosticsPlaceholder extends StatelessWidget {
-  const _DiagnosticsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SectionCard(
-          title: '设备信息',
-          child: Text('设备与系统信息将在平台通道迁入后显示。'),
-        ),
-        SizedBox(height: 12),
-        SectionCard(
-          title: '连接日志',
-          child: Text('日志、Shizuku 状态与诊断报告将在 M8–M9 / M13 接入。'),
-        ),
-      ],
-    );
-  }
-}
-
-class _PlaceholderItem {
-  const _PlaceholderItem(this.icon, this.label, this.value);
-
-  final IconData icon;
-  final String label;
-  final String value;
-}
-
-class _PlaceholderRow extends StatelessWidget {
-  const _PlaceholderRow({required this.items});
-
-  final List<_PlaceholderItem> items;
+  final PodsUi ui;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return Row(
-      children: <Widget>[
-        for (final _PlaceholderItem item in items)
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(item.icon, size: 22, color: scheme.primary),
-                const SizedBox(height: 8),
-                Text(item.label, style: theme.textTheme.labelMedium),
-                const SizedBox(height: 2),
-                Text(
-                  item.value,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+    final Color dotColor;
+    final String label;
+    if (ui.connected) {
+      dotColor = scheme.primary;
+      label = ui.noise?.label ?? '已连接';
+    } else if (ui.connecting) {
+      dotColor = scheme.tertiary;
+      label = '连接中…';
+    } else {
+      dotColor = scheme.outline;
+      label = '未连接';
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
             ),
           ),
-      ],
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionCard extends StatelessWidget {
+  const _PermissionCard({required this.onGrant});
+
+  final VoidCallback onGrant;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return SectionCard(
+      title: '需要授权',
+      icon: Icons.bluetooth_searching,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            '需要「附近的设备」权限才能连接 AirPods',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: onGrant,
+              icon: const Icon(Icons.shield_outlined, size: 18),
+              label: const Text('授予权限'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onDismiss});
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InfoBanner(
+      tone: InfoBannerTone.error,
+      title: '操作未完成',
+      message: message,
+      action: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: onDismiss,
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.onErrorContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text('知道了'),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnwiredShell extends StatelessWidget {
+  const _UnwiredShell();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Scaffold(
+      backgroundColor: scheme.surface,
+      appBar: AppBar(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        title: Text('PodsBridge', style: theme.textTheme.titleLarge),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'UI 已就绪，等待接入 AppViewModel。',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+      ),
     );
   }
 }

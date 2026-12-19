@@ -1,0 +1,7488 @@
+{
+ "schema": 1,
+ "module": "ble",
+ "description": "M6 ble/BleBattery golden cases (packet decoding, flip/charge bits, RSSI threshold, dedup/aging, scanner lifecycle) captured from legacy Kotlin via tool/legacy_harness.",
+ "legacySources": [
+  "legacy/app/src/main/java/app/podsbridge/Prefs.kt",
+  "legacy/app/src/main/java/app/podsbridge/PodsStore.kt",
+  "legacy/app/src/main/java/app/podsbridge/ble/BleBattery.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Aap.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/AapCtl.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Transport.kt"
+ ],
+ "cases": [
+  {
+   "id": "ble/valid-packet",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": true,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/flip-true",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       99,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": true,
+      "chargeR": false,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/flip-false",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       117,
+       83,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 50,
+       "right": 70,
+       "case": 30,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 50,
+      "right": 70,
+      "case": 30,
+      "chargeL": true,
+      "chargeR": false,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/charge-combos-flip-true",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       36,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       20,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       52,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       68,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       100,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       84,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       116,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 20,
+      "right": 80,
+      "case": 40,
+      "chargeL": true,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/charge-combos-flip-false",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       20,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       36,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       52,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       68,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       84,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       100,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       40,
+       116,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 40,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 80,
+      "right": 20,
+      "case": 40,
+      "chargeL": true,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/level-nibbles-left-0-15",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       10,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       25,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       55,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       70,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       85,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       100,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       115,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       130,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       145,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       160,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       186,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       201,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       216,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       231,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       246,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 0,
+       "right": 100,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 90,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 20,
+       "right": 80,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 30,
+       "right": 70,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 60,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 50,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 60,
+       "right": 40,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 70,
+       "right": 30,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 80,
+       "right": 20,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 90,
+       "right": 10,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 100,
+       "right": 0,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": null,
+       "right": 100,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": null,
+       "right": 90,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": null,
+       "right": 80,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": null,
+       "right": 70,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": null,
+       "right": 60,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": null,
+      "right": 60,
+      "case": 50,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/level-nibbles-right-case-0-15",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       80,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       81,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       82,
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       83,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       84,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       85,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       86,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       87,
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       88,
+       8,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       89,
+       9,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       90,
+       10,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       91,
+       11,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       92,
+       12,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       93,
+       13,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       94,
+       14,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       95,
+       15,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 50,
+       "right": 0,
+       "case": 0,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 10,
+       "case": 10,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 20,
+       "case": 20,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 30,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 40,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 50,
+       "case": 50,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 60,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 70,
+       "case": 70,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 80,
+       "case": 80,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 90,
+       "case": 90,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": 100,
+       "case": 100,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": null,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": null,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": null,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": null,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 50,
+       "right": null,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 50,
+      "right": null,
+      "case": null,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-0-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-1-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-8-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-26-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-28-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-54-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/size-27-padding-nonzero",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170,
+       170
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": true,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d0-00-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d0-06-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d0-08-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       8,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d0-87-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       135,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d0-ff-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       255,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       115,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/missing-manufacturer-data",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": null,
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/manufacturer-id-0-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/manufacturer-id-75-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 75
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/manufacturer-id-77-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 77
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/manufacturer-id-19456-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 19456
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi--75",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -75
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -75
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -75
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi--76",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi--74",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -74
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -74
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -74
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi-0",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": 0
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": 0
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi-127",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 127
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": 127
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": 127
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/rssi--100",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d5-other-bits-ignored-flip-true",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       223,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d5-other-bits-ignored-flip-false",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       255,
+       117,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 50,
+       "right": 70,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 50,
+      "right": 70,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/d7-charge-extra-bit-ignored",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       117,
+       227,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 70,
+       "right": 50,
+       "case": 30,
+       "chargeL": true,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 50,
+      "case": 30,
+      "chargeL": true,
+      "chargeR": false,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-stronger-drops-weaker",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       120,
+       9,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 70,
+       "right": 80,
+       "case": 90,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -50
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 80,
+      "case": 90,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -50
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-equal-rssi-overwrites",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 50,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 40,
+      "right": 50,
+      "case": 60,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-1000-still-drops",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-5000-accepts-weaker",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 50,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -70
+      }
+     ],
+     "ble": {
+      "left": 40,
+      "right": 50,
+      "case": 60,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -70
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-0-drops",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 0
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-negative-drops",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": -1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-10000-accepts-weaker",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 50,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -70
+      }
+     ],
+     "ble": {
+      "left": 40,
+      "right": 50,
+      "case": 60,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -70
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-without-reading",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/dedup-age-stronger-still-accepted",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 50,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -50
+      }
+     ],
+     "ble": {
+      "left": 40,
+      "right": 50,
+      "case": 60,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -50
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/start-idempotent",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 40,
+       "right": 50,
+       "case": 60,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -50
+      }
+     ],
+     "ble": {
+      "left": 40,
+      "right": 50,
+      "case": 60,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -50
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/stop-before-start",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "stop"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/stop-then-result-ignored-then-restart",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       69,
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       120,
+       9,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -40
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      },
+      {
+       "left": 70,
+       "right": 80,
+       "case": 90,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -40
+      }
+     ],
+     "ble": {
+      "left": 70,
+      "right": 80,
+      "case": 90,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -40
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/stop-twice",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "stop"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/start-failure-logs-and-retries",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "start"
+     }
+    ],
+    "fake": {
+     "startFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [
+      "BLE 扫描无法启动: fake scan start failure",
+      "BLE 扫描无法启动: fake scan start failure"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/start-failure-then-recover",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "startFail",
+      "on": false
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ],
+    "fake": {
+     "startFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [
+      "BLE 扫描无法启动: fake scan start failure"
+     ],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/stop-scan-fail",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "stopScanFail"
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/stop-scan-fail-then-restart",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "stopScanFail"
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/on-scan-failed-keeps-callback",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "failed",
+      "code": 3
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      {
+       "left": 10,
+       "right": 20,
+       "case": 30,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": false,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": 10,
+      "right": 20,
+      "case": 30,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": false,
+      "rssi": -60
+     },
+     "logs": [
+      "BLE 扫描失败: 3"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/on-scan-failed-multiple-codes",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "failed",
+      "code": 0
+     },
+     {
+      "op": "failed",
+      "code": 133
+     },
+     {
+      "op": "failed",
+      "code": 255
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [
+      "BLE 扫描失败: 0",
+      "BLE 扫描失败: 133",
+      "BLE 扫描失败: 255"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/on-scan-failed-before-start",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "failed",
+      "code": 1
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/on-scan-failed-then-stop",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "failed",
+      "code": 2
+     },
+     {
+      "op": "stop"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [
+      "BLE 扫描失败: 2"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/result-without-start",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       18,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-00",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       119,
+       36,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 77
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "start"
+     }
+    ],
+    "fake": {
+     "startFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [
+      "BLE 扫描无法启动: fake scan start failure",
+      "BLE 扫描无法启动: fake scan start failure",
+      "BLE 扫描无法启动: fake scan start failure"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-01",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       37,
+       13,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50,
+      "manufacturerId": 77
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "failed",
+      "code": 158
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       122,
+       100,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+       "left": 100,
+       "right": 70,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -70
+      },
+      {
+       "left": 100,
+       "right": 70,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -70
+      },
+      {
+       "left": 100,
+       "right": 70,
+       "case": 40,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -70
+      }
+     ],
+     "ble": {
+      "left": 100,
+      "right": 70,
+      "case": 40,
+      "chargeL": false,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -70
+     },
+     "logs": [
+      "BLE 扫描失败: 158"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-02",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": -1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       85,
+       93,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -75,
+      "manufacturerId": 76
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": null,
+      "rssi": -60,
+      "manufacturerId": 76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      {
+       "left": 50,
+       "right": 50,
+       "case": null,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -75
+      },
+      {
+       "left": 50,
+       "right": 50,
+       "case": null,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -75
+      },
+      {
+       "left": 50,
+       "right": 50,
+       "case": null,
+       "chargeL": false,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -75
+      }
+     ],
+     "ble": {
+      "left": 50,
+      "right": 50,
+      "case": null,
+      "chargeL": false,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -75
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/random-03",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       24,
+       98,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "result",
+      "data": null,
+      "rssi": -50,
+      "manufacturerId": 77
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 0
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": -1000
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "failed",
+      "code": 56
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       97,
+       98,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [
+      "BLE 扫描失败: 56"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-04",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "start"
+     },
+     {
+      "op": "stop"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "result",
+      "data": [
+       6,
+       0,
+       0,
+       0,
+       0,
+       0,
+       52,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       235,
+       88,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 0
+     },
+     {
+      "op": "failed",
+      "code": 21
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       140,
+       76,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+       "left": null,
+       "right": 80,
+       "case": null,
+       "chargeL": false,
+       "chargeR": false,
+       "chargeCase": true,
+       "rssi": -60
+      }
+     ],
+     "ble": {
+      "left": null,
+      "right": 80,
+      "case": null,
+      "chargeL": false,
+      "chargeR": false,
+      "chargeCase": true,
+      "rssi": -60
+     },
+     "logs": [
+      "BLE 扫描失败: 21"
+     ],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-05",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "stop"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       5,
+       85,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       218,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -60,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       138,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       53,
+       61,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       137,
+       10,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 77
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       58,
+       110,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  },
+  {
+   "id": "ble/random-06",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       145,
+       117,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       52,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -75,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": -1000
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       240,
+       69,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 5000
+     },
+     {
+      "op": "start"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/random-07",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "stop"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       143,
+       108,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       14,
+       17,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 77
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       144,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       52,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 77
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 0
+     },
+     {
+      "op": "result",
+      "data": [
+       8,
+       0,
+       0,
+       0,
+       0,
+       0,
+       52,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 77
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 1000
+     },
+     {
+      "op": "start"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/random-08",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       2,
+       11,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -50,
+      "manufacturerId": 77
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 10000
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       123,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": 0,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       52,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "ageBle",
+      "deltaMs": 0
+     },
+     {
+      "op": "start"
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       129,
+       127,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -70,
+      "manufacturerId": 76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+       "left": 80,
+       "right": 10,
+       "case": null,
+       "chargeL": true,
+       "chargeR": true,
+       "chargeCase": true,
+       "rssi": -70
+      }
+     ],
+     "ble": {
+      "left": 80,
+      "right": 10,
+      "case": null,
+      "chargeL": true,
+      "chargeR": true,
+      "chargeCase": true,
+      "rssi": -70
+     },
+     "logs": [],
+     "scanActive": true
+    }
+   }
+  },
+  {
+   "id": "ble/random-09",
+   "command": "ble.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       242,
+       106,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       241,
+       13,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       32,
+       27,
+       90,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -76,
+      "manufacturerId": 76
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       159,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 77
+     },
+     {
+      "op": "result",
+      "data": [
+       7,
+       0,
+       0,
+       0,
+       0,
+       0,
+       38,
+       27,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "rssi": -80,
+      "manufacturerId": 76
+     },
+     {
+      "op": "failed",
+      "code": 36
+     },
+     {
+      "op": "result",
+      "data": null,
+      "rssi": -60,
+      "manufacturerId": 76
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "snapshots": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ble": null,
+     "logs": [],
+     "scanActive": false
+    }
+   }
+  }
+ ]
+}

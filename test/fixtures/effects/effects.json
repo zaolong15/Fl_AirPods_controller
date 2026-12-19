@@ -1,0 +1,6980 @@
+{
+ "schema": 1,
+ "module": "effects",
+ "description": "M5 audio/Effects golden cases (probe, presets/interpolation, band/bass/virtualizer edits, attach/release/register, fake device calls) captured from legacy Kotlin via tool/legacy_harness.",
+ "legacySources": [
+  "legacy/app/src/main/java/app/podsbridge/Prefs.kt",
+  "legacy/app/src/main/java/app/podsbridge/PodsStore.kt",
+  "legacy/app/src/main/java/app/podsbridge/audio/Effects.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Aap.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/AapCtl.kt",
+  "legacy/app/src/main/java/app/podsbridge/aap/Transport.kt",
+  "legacy/app/src/main/java/app/podsbridge/ble/BleBattery.kt"
+ ],
+ "cases": [
+  {
+   "id": "effects/load-defaults",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/load-prefs",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true,
+    "fx_bass": 300,
+    "fx_virt": -100,
+    "fx_preset": "摇滚",
+    "fx_bands": "1,2,3,4,5"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 300,
+      "virt": -100,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "摇滚"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 300,
+      "fx_virt": -100,
+      "fx_preset": "摇滚",
+      "fx_bands": "1,2,3,4,5"
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/load-partial-prefs",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/load-wrong-types-ignored",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": "yes",
+    "fx_bass": "200",
+    "fx_preset": 7
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": "yes",
+      "fx_bass": "200",
+      "fx_preset": 7
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/load-unknown-preset",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_preset": "不存在"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "不存在"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_preset": "不存在"
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/probe-default",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-custom-3bands",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 3,
+     "centerFreqs": [
+      100,
+      1000,
+      10000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       100,
+       1000,
+       10000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-custom-range",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "minLevel": -300,
+     "maxLevel": 200,
+     "centerFreqs": [
+      60,
+      230,
+      910,
+      3600,
+      14000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -300,
+      "maxMb": 200,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-eq-fails",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "eqFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/probe-eq-fails-saved-bands-ignored",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "eqFails": true
+    }
+   },
+   "prefs": {
+    "fx_bands": "100,200,300,400,500"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "100,200,300,400,500"
+     },
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-match",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": "100,-200,300,0,50"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       100,
+       -200,
+       300,
+       0,
+       50
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "100,-200,300,0,50"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-length-mismatch",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": "1,2,3,4"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "1,2,3,4"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-invalid-token",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": "1,x,3,4,5"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "1,x,3,4,5"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-empty-segments",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": ",1,,2,"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": ",1,,2,"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-whitespace",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": " 1,2,3,4,5"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": " 1,2,3,4,5"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-zero-bands-empty-saved-matches",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 0
+    }
+   },
+   "prefs": {
+    "fx_bands": ""
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-zero-bands-saved-nonempty",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 0
+    }
+   },
+   "prefs": {
+    "fx_bands": "0"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-saved-bands-match-3bands",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 3,
+     "centerFreqs": [
+      60,
+      910,
+      14000
+     ]
+    }
+   },
+   "prefs": {
+    "fx_bands": "10,20,30"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       910,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       10,
+       20,
+       30
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "10,20,30"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-idempotent",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/probe-empty-manufacturer-range",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "minLevel": -32768,
+     "maxLevel": 32767,
+     "numberOfBands": 2,
+     "centerFreqs": [
+      20,
+      20000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       20,
+       20000
+      ],
+      "minMb": -32768,
+      "maxMb": 32767,
+      "bands": [
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-before-probe",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setPreset",
+      "name": "低音增强"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "低音增强"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "低音增强",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/preset-unknown-ignored",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "不存在"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-平直",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "平直"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-低音增强",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "低音增强"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       500,
+       300,
+       0,
+       0,
+       100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "低音增强"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "低音增强",
+      "fx_bands": "500,300,0,0,100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-低音人声",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "低音人声"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       400,
+       200,
+       200,
+       300,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "低音人声"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "低音人声",
+      "fx_bands": "400,200,200,300,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-人声清晰",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "人声清晰"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -200,
+       0,
+       300,
+       400,
+       -100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "人声清晰"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "人声清晰",
+      "fx_bands": "-200,0,300,400,-100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-播客",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "播客"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -100,
+       100,
+       400,
+       300,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "播客"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "播客",
+      "fx_bands": "-100,100,400,300,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-明亮",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "明亮"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -100,
+       0,
+       100,
+       300,
+       400
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "明亮"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "明亮",
+      "fx_bands": "-100,0,100,300,400"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-舒缓",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "舒缓"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       200,
+       100,
+       0,
+       -100,
+       -200
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "舒缓"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "舒缓",
+      "fx_bands": "200,100,0,-100,-200"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-流行",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "流行"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       300,
+       100,
+       200,
+       200,
+       100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "流行"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "流行",
+      "fx_bands": "300,100,200,200,100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-摇滚",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "摇滚"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       400,
+       200,
+       -100,
+       200,
+       400
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "摇滚"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "摇滚",
+      "fx_bands": "400,200,-100,200,400"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-电子",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "电子"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       400,
+       200,
+       100,
+       200,
+       400
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "电子"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "电子",
+      "fx_bands": "400,200,100,200,400"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-古典",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "古典"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       200,
+       100,
+       0,
+       100,
+       300
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "古典"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "古典",
+      "fx_bands": "200,100,0,100,300"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-爵士",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "爵士"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       300,
+       100,
+       -100,
+       200,
+       300
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "爵士"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "爵士",
+      "fx_bands": "300,100,-100,200,300"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-游戏",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "游戏"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       200,
+       0,
+       200,
+       100,
+       300
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "游戏"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "游戏",
+      "fx_bands": "200,0,200,100,300"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-夜间",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "夜间"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -200,
+       -100,
+       200,
+       100,
+       -200
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "夜间"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "夜间",
+      "fx_bands": "-200,-100,200,100,-200"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/interp-custom-11bands-positive",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "低音增强"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 11,
+     "centerFreqs": [
+      30,
+      60,
+      100,
+      230,
+      500,
+      910,
+      2000,
+      3600,
+      8000,
+      14000,
+      20000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       30,
+       60,
+       100,
+       230,
+       500,
+       910,
+       2000,
+       3600,
+       8000,
+       14000,
+       20000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       500,
+       500,
+       423,
+       300,
+       130,
+       0,
+       0,
+       0,
+       58,
+       100,
+       100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "低音增强"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "低音增强",
+      "fx_bands": "500,500,423,300,130,0,0,0,58,100,100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/interp-custom-11bands-negative",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "夜间"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 11,
+     "centerFreqs": [
+      30,
+      60,
+      100,
+      230,
+      500,
+      910,
+      2000,
+      3600,
+      8000,
+      14000,
+      20000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       30,
+       60,
+       100,
+       230,
+       500,
+       910,
+       2000,
+       3600,
+       8000,
+       14000,
+       20000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -200,
+       -200,
+       -161,
+       -100,
+       69,
+       200,
+       142,
+       100,
+       -76,
+       -200,
+       -200
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "夜间"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "夜间",
+      "fx_bands": "-200,-200,-161,-100,69,200,142,100,-76,-200,-200"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/interp-clamp-range",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "摇滚"
+     }
+    ],
+    "fake": {
+     "minLevel": -100,
+     "maxLevel": 100
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -100,
+      "maxMb": 100,
+      "bands": [
+       100,
+       100,
+       -100,
+       100,
+       100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "摇滚"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "摇滚",
+      "fx_bands": "100,100,-100,100,100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/interp-edge-freqs",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "低音人声"
+     }
+    ],
+    "fake": {
+     "numberOfBands": 5,
+     "centerFreqs": [
+      0,
+      59,
+      60,
+      61,
+      50000
+     ]
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       0,
+       59,
+       60,
+       61,
+       50000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       400,
+       400,
+       400,
+       397,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "低音人声"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "低音人声",
+      "fx_bands": "400,400,400,397,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/interp-custom-range-negtive-values",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "人声清晰"
+     }
+    ],
+    "fake": {
+     "minLevel": -50,
+     "maxLevel": 50
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -50,
+      "maxMb": 50,
+      "bands": [
+       -50,
+       0,
+       50,
+       50,
+       -50
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "人声清晰"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "人声清晰",
+      "fx_bands": "-50,0,50,50,-50"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-in-range",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBand",
+      "index": 0,
+      "mb": 500
+     },
+     {
+      "op": "setBand",
+      "index": 2,
+      "mb": -700
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       500,
+       0,
+       -700,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "500,0,-700,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-out-of-range-index",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBand",
+      "index": -1,
+      "mb": 100
+     },
+     {
+      "op": "setBand",
+      "index": 5,
+      "mb": 200
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-out-of-range-then-valid",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBand",
+      "index": 9,
+      "mb": 100
+     },
+     {
+      "op": "setBand",
+      "index": 1,
+      "mb": 333
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       333,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "0,333,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-before-probe",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setBand",
+      "index": 0,
+      "mb": 100
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-clamped-only-on-device",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "setBand",
+      "index": 0,
+      "mb": 9999
+     },
+     {
+      "op": "setBand",
+      "index": 1,
+      "mb": -9999
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       9999,
+       -9999,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "9999,-9999,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=0",
+      "eq:1:band=4:level=0",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=1500",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=0",
+      "eq:1:band=4:level=0",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=1500",
+      "eq:1:band=1:level=-1500",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=0",
+      "eq:1:band=4:level=0",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-custom-range-clamp",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "setBand",
+      "index": 0,
+      "mb": -900
+     },
+     {
+      "op": "setBand",
+      "index": 1,
+      "mb": 900
+     }
+    ],
+    "fake": {
+     "minLevel": -400,
+     "maxLevel": 600
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -400,
+      "maxMb": 600,
+      "bands": [
+       -900,
+       900,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "-900,900,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=-400",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=-400",
+      "eq:0:band=1:level=600",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/band-edit-preset-becomes-custom",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "古典"
+     },
+     {
+      "op": "setBand",
+      "index": 3,
+      "mb": 42
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       200,
+       100,
+       0,
+       42,
+       300
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "200,100,0,42,300"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/bass-virt-before-attach",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBass",
+      "value": 250
+     },
+     {
+      "op": "setVirt",
+      "value": 400
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 250,
+      "virt": 400,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 250,
+      "fx_virt": 400,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-session-5",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBass",
+      "value": 250
+     },
+     {
+      "op": "setVirt",
+      "value": 400
+     },
+     {
+      "op": "attach",
+      "session": 5
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 250,
+      "virt": 400,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 250,
+      "fx_virt": 400,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:5:enabled=false",
+      "eq:5:band=0:level=0",
+      "eq:5:band=1:level=0",
+      "eq:5:band=2:level=0",
+      "eq:5:band=3:level=0",
+      "eq:5:band=4:level=0",
+      "bass:5:strength=250",
+      "bass:5:enabled=false",
+      "virt:5:strength=400",
+      "virt:5:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-global-session-0",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-duplicate-session",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "attach",
+      "session": 1
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=0",
+      "eq:1:band=4:level=0",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-all-fail-global",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ],
+    "fake": {
+     "eqFails": true,
+     "bassFails": true,
+     "virtFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": false,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/attach-all-fail-nonzero",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 7
+     }
+    ],
+    "fake": {
+     "eqFails": true,
+     "bassFails": true,
+     "virtFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/attach-eq-fails-only",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 1
+     }
+    ],
+    "fake": {
+     "eqFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-eq-fails-global",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     }
+    ],
+    "fake": {
+     "eqFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": [
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-bass-fails-only",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ],
+    "fake": {
+     "bassFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-virt-fails-only",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ],
+    "fake": {
+     "virtFails": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:enabled=false",
+      "bass:0:strength=0",
+      "bass:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-multiple-sessions",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "attach",
+      "session": 2
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 3,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=0",
+      "eq:1:band=4:level=0",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false",
+      "eq:2:enabled=false",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=0",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false",
+      "virt:2:strength=0",
+      "virt:2:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/release-existing-keeps-global-flag",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "attach",
+      "session": 2
+     },
+     {
+      "op": "release",
+      "session": 0
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:2:enabled=false",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=0",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false",
+      "virt:2:strength=0",
+      "virt:2:enabled=false",
+      "eq:0:release",
+      "bass:0:release",
+      "virt:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/release-missing-session",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "release",
+      "session": 9
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:1:enabled=false",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/release-twice",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "release",
+      "session": 1
+     },
+     {
+      "op": "release",
+      "session": 1
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:1:enabled=false",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=0",
+      "virt:1:enabled=false",
+      "eq:1:release",
+      "bass:1:release",
+      "virt:1:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-strength-unsupported",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBass",
+      "value": 300
+     },
+     {
+      "op": "setVirt",
+      "value": 300
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     }
+    ],
+    "fake": {
+     "bassSupported": false,
+     "virtSupported": false
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 300,
+      "virt": 300,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 300,
+      "fx_virt": 300,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:enabled=true",
+      "virt:0:enabled=true",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:enabled=true",
+      "virt:0:enabled=true"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/attach-bass-strength-false-only",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBass",
+      "value": 300
+     },
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ],
+    "fake": {
+     "bassSupported": false
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 300,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 300,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/bass-zero-disables-on-device",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "setBass",
+      "value": 0
+     },
+     {
+      "op": "setVirt",
+      "value": 10
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 10,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 10,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=10",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/setEnabled-no-chains-true",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBass",
+      "value": 100
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 100,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 100,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=100",
+      "bass:0:enabled=true",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=100",
+      "bass:0:enabled=true",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/setEnabled-no-chains-false",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/setEnabled-existing-global",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/setEnabled-load-enabled-then-attach",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true,
+    "fx_bass": 50,
+    "fx_virt": 60,
+    "fx_preset": "流行"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 50,
+      "virt": 60,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "流行"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 50,
+      "fx_virt": 60,
+      "fx_preset": "流行"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:enabled=true",
+      "bass:0:strength=50",
+      "bass:0:enabled=true",
+      "virt:0:strength=60",
+      "virt:0:enabled=true"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/register-disabled",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "register"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {},
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/register-load-enabled",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "register"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/register-enabled-after-probe",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "probe"
+     },
+     {
+      "op": "register"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/register-eq-fails-enabled",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "register"
+     }
+    ],
+    "fake": {
+     "eqFails": true
+    }
+   },
+   "prefs": {
+    "fx_on": true
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true
+     },
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": [
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/register-all-fails-enabled",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "register"
+     }
+    ],
+    "fake": {
+     "eqFails": true,
+     "bassFails": true,
+     "virtFails": true
+    }
+   },
+   "prefs": {
+    "fx_on": true
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": false,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true
+     },
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/register-custom-preset-bands",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "register"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_on": true,
+    "fx_bass": 100,
+    "fx_virt": 50,
+    "fx_preset": "摇滚",
+    "fx_bands": "100,200,300,400,500"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       100,
+       200,
+       300,
+       400,
+       500
+      ],
+      "bass": 100,
+      "virt": 50,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "摇滚"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 100,
+      "fx_virt": 50,
+      "fx_preset": "摇滚",
+      "fx_bands": "100,200,300,400,500"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=100",
+      "eq:0:band=1:level=200",
+      "eq:0:band=2:level=300",
+      "eq:0:band=3:level=400",
+      "eq:0:band=4:level=500",
+      "bass:0:strength=100",
+      "bass:0:enabled=true",
+      "virt:0:strength=50",
+      "virt:0:enabled=true"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/saved-bands-match-with-load",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "probe"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": "100,200,300,400,500",
+    "fx_preset": "古典"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       100,
+       200,
+       300,
+       400,
+       500
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "古典"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "100,200,300,400,500",
+      "fx_preset": "古典"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/save-load-roundtrip",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "摇滚"
+     },
+     {
+      "op": "setBand",
+      "index": 0,
+      "mb": -250
+     },
+     {
+      "op": "setBass",
+      "value": 120
+     },
+     {
+      "op": "setVirt",
+      "value": 80
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "load"
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       -250,
+       200,
+       -100,
+       200,
+       400
+      ],
+      "bass": 120,
+      "virt": 80,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 120,
+      "fx_virt": 80,
+      "fx_preset": "自定义",
+      "fx_bands": "-250,200,-100,200,400"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/preset-overwrites-saved-bands",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "古典"
+     }
+    ]
+   },
+   "prefs": {
+    "fx_bands": "100,200,300,400,500"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       200,
+       100,
+       0,
+       100,
+       300
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "古典"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_bands": "200,100,0,100,300",
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "古典"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/release-then-setEnabled-reattaches",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 0
+     },
+     {
+      "op": "release",
+      "session": 0
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     }
+    ]
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "平直"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "平直",
+      "fx_bands": "0,0,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:release",
+      "bass:0:release",
+      "virt:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-00",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "register"
+     },
+     {
+      "op": "attach",
+      "session": 2
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "setBand",
+      "index": 2,
+      "mb": -1069
+     },
+     {
+      "op": "release",
+      "session": 1
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": true,
+     "numberOfBands": 6,
+     "centerFreqs": [
+      20,
+      230,
+      500,
+      910,
+      7000,
+      14000
+     ],
+     "minLevel": -600,
+     "maxLevel": 600,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       20,
+       230,
+       500,
+       910,
+       7000,
+       14000
+      ],
+      "minMb": -600,
+      "maxMb": 600,
+      "bands": [
+       0,
+       0,
+       -1069,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 2,
+      "globalAttached": true,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "0,0,-1069,0,0,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:2:enabled=false",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=0",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "eq:2:band=5:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "eq:0:band=5:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "eq:0:band=5:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:2:enabled=true",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=0",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "eq:2:band=5:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=0",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "eq:0:band=5:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:2:enabled=false",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=0",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "eq:2:band=5:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false",
+      "eq:0:enabled=false",
+      "eq:0:band=0:level=0",
+      "eq:0:band=1:level=0",
+      "eq:0:band=2:level=-600",
+      "eq:0:band=3:level=0",
+      "eq:0:band=4:level=0",
+      "eq:0:band=5:level=0",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:2:enabled=false",
+      "eq:2:band=0:level=0",
+      "eq:2:band=1:level=0",
+      "eq:2:band=2:level=-600",
+      "eq:2:band=3:level=0",
+      "eq:2:band=4:level=0",
+      "eq:2:band=5:level=0",
+      "bass:2:strength=0",
+      "bass:2:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-01",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setBand",
+      "index": 3,
+      "mb": -87
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "setPreset",
+      "name": "低音人声"
+     },
+     {
+      "op": "setBand",
+      "index": 5,
+      "mb": 1897
+     }
+    ],
+    "fake": {
+     "eqFails": true,
+     "bassFails": false,
+     "virtFails": true,
+     "numberOfBands": 3,
+     "centerFreqs": [
+      120,
+      500,
+      20000
+     ],
+     "minLevel": -1500,
+     "maxLevel": 1000,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "prefs": {
+    "fx_on": true,
+    "fx_bass": 464,
+    "fx_virt": 357,
+    "fx_preset": "爵士",
+    "fx_bands": "1598,1637,-1606,-1548,-761"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       60,
+       230,
+       910,
+       3600,
+       14000
+      ],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [
+       400,
+       200,
+       200,
+       300,
+       0
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": "400,200,200,300,0"
+     },
+     "logs": [
+      "均衡器探测失败: fake equalizer unavailable"
+     ],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/random-02",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setEnabled",
+      "on": true
+     },
+     {
+      "op": "release",
+      "session": 3
+     },
+     {
+      "op": "setVirt",
+      "value": 626
+     },
+     {
+      "op": "release",
+      "session": 3
+     },
+     {
+      "op": "setPreset",
+      "name": "播客"
+     },
+     {
+      "op": "setBand",
+      "index": 6,
+      "mb": -1655
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": false,
+     "numberOfBands": 4,
+     "centerFreqs": [
+      20,
+      120,
+      910,
+      14000
+     ],
+     "minLevel": -600,
+     "maxLevel": 600,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "prefs": {
+    "fx_on": true,
+    "fx_bass": 375,
+    "fx_virt": -4,
+    "fx_preset": "摇滚",
+    "fx_bands": "-746,-1543,1080,-726,-194,1155"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 0,
+      "virt": 626,
+      "sessions": 1,
+      "globalAttached": true,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 626,
+      "fx_preset": "自定义",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=626",
+      "virt:0:enabled=true",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=626",
+      "virt:0:enabled=true",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=626",
+      "virt:0:enabled=true"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-03",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "load"
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     },
+     {
+      "op": "setVirt",
+      "value": 674
+     },
+     {
+      "op": "attach",
+      "session": 3
+     },
+     {
+      "op": "setPreset",
+      "name": "平直"
+     },
+     {
+      "op": "setBass",
+      "value": -49
+     },
+     {
+      "op": "setPreset",
+      "name": "播客"
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": false,
+     "numberOfBands": 3,
+     "centerFreqs": [
+      60,
+      3600,
+      14000
+     ],
+     "minLevel": -1500,
+     "maxLevel": 1000,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": true,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": -49,
+      "virt": 674,
+      "sessions": 2,
+      "globalAttached": true,
+      "preset": "播客"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": -49,
+      "fx_virt": 674,
+      "fx_preset": "播客",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=0",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=674",
+      "virt:0:enabled=true",
+      "eq:3:enabled=true",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "virt:3:strength=674",
+      "virt:3:enabled=true",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:strength=674",
+      "virt:0:enabled=true",
+      "eq:3:enabled=true",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "virt:3:strength=674",
+      "virt:3:enabled=true",
+      "eq:0:enabled=true",
+      "bass:0:strength=-49",
+      "bass:0:enabled=false",
+      "virt:0:strength=674",
+      "virt:0:enabled=true",
+      "eq:3:enabled=true",
+      "bass:3:strength=-49",
+      "bass:3:enabled=false",
+      "virt:3:strength=674",
+      "virt:3:enabled=true",
+      "eq:0:enabled=true",
+      "bass:0:strength=-49",
+      "bass:0:enabled=false",
+      "virt:0:strength=674",
+      "virt:0:enabled=true",
+      "eq:3:enabled=true",
+      "bass:3:strength=-49",
+      "bass:3:enabled=false",
+      "virt:3:strength=674",
+      "virt:3:enabled=true"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-04",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setBass",
+      "value": 46
+     },
+     {
+      "op": "setBand",
+      "index": 4,
+      "mb": 1263
+     },
+     {
+      "op": "setBand",
+      "index": 2,
+      "mb": -1625
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "release",
+      "session": 0
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "load"
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": false,
+     "numberOfBands": 4,
+     "centerFreqs": [
+      20,
+      60,
+      3600,
+      20000
+     ],
+     "minLevel": -600,
+     "maxLevel": 1500,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": false,
+      "enabled": false,
+      "freqsHz": [],
+      "minMb": -1500,
+      "maxMb": 1500,
+      "bands": [],
+      "bass": 46,
+      "virt": 0,
+      "sessions": 0,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 46,
+      "fx_virt": 0,
+      "fx_preset": "自定义",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": []
+    }
+   }
+  },
+  {
+   "id": "effects/random-05",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setPreset",
+      "name": "夜间"
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     },
+     {
+      "op": "probe"
+     },
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": false,
+     "numberOfBands": 3,
+     "centerFreqs": [
+      60,
+      500,
+      3600
+     ],
+     "minLevel": -600,
+     "maxLevel": 1500,
+     "bassSupported": true,
+     "virtSupported": false
+    }
+   },
+   "prefs": {
+    "fx_on": false,
+    "fx_bass": 293,
+    "fx_virt": -11,
+    "fx_preset": "电子",
+    "fx_bands": "-1650,718,-1762,1339,954,1397"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       60,
+       500,
+       3600
+      ],
+      "minMb": -600,
+      "maxMb": 1500,
+      "bands": [
+       -200,
+       69,
+       100
+      ],
+      "bass": 0,
+      "virt": 0,
+      "sessions": 2,
+      "globalAttached": true,
+      "preset": "夜间"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 0,
+      "fx_preset": "夜间",
+      "fx_bands": "-200,69,100"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=-200",
+      "eq:0:band=1:level=69",
+      "eq:0:band=2:level=100",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:enabled=false",
+      "eq:0:enabled=true",
+      "eq:0:band=0:level=-200",
+      "eq:0:band=1:level=69",
+      "eq:0:band=2:level=100",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "virt:0:enabled=false",
+      "eq:1:enabled=true",
+      "eq:1:band=0:level=-200",
+      "eq:1:band=1:level=69",
+      "eq:1:band=2:level=100",
+      "bass:1:strength=0",
+      "bass:1:enabled=false",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-06",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "setVirt",
+      "value": 423
+     },
+     {
+      "op": "load"
+     },
+     {
+      "op": "attach",
+      "session": 3
+     },
+     {
+      "op": "attach",
+      "session": 3
+     },
+     {
+      "op": "setEnabled",
+      "on": true
+     },
+     {
+      "op": "setBand",
+      "index": 1,
+      "mb": 641
+     },
+     {
+      "op": "setVirt",
+      "value": 220
+     },
+     {
+      "op": "probe"
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": true,
+     "numberOfBands": 7,
+     "centerFreqs": [
+      120,
+      910,
+      1800,
+      3600,
+      7000,
+      14000,
+      20000
+     ],
+     "minLevel": -1000,
+     "maxLevel": 600,
+     "bassSupported": true,
+     "virtSupported": true
+    }
+   },
+   "prefs": {
+    "fx_on": false,
+    "fx_bass": 15,
+    "fx_virt": 136,
+    "fx_preset": "游戏"
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": true,
+      "freqsHz": [
+       120,
+       910,
+       1800,
+       3600,
+       7000,
+       14000,
+       20000
+      ],
+      "minMb": -1000,
+      "maxMb": 600,
+      "bands": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bass": 0,
+      "virt": 220,
+      "sessions": 2,
+      "globalAttached": true,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": true,
+      "fx_bass": 0,
+      "fx_virt": 220,
+      "fx_preset": "自定义",
+      "fx_bands": ""
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:3:enabled=false",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:3:enabled=true",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:3:enabled=true",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "eq:0:enabled=true",
+      "bass:0:strength=0",
+      "bass:0:enabled=false",
+      "eq:3:enabled=true",
+      "bass:3:strength=0",
+      "bass:3:enabled=false",
+      "eq:0:release"
+     ]
+    }
+   }
+  },
+  {
+   "id": "effects/random-07",
+   "command": "effects.scenario",
+   "input": {
+    "steps": [
+     {
+      "op": "probe"
+     },
+     {
+      "op": "register"
+     },
+     {
+      "op": "probe"
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     },
+     {
+      "op": "setVirt",
+      "value": 634
+     },
+     {
+      "op": "setBand",
+      "index": 3,
+      "mb": -1261
+     },
+     {
+      "op": "attach",
+      "session": 1
+     },
+     {
+      "op": "setBand",
+      "index": 6,
+      "mb": -1360
+     },
+     {
+      "op": "setEnabled",
+      "on": false
+     }
+    ],
+    "fake": {
+     "eqFails": false,
+     "bassFails": false,
+     "virtFails": false,
+     "numberOfBands": 5,
+     "centerFreqs": [
+      120,
+      910,
+      1800,
+      7000,
+      20000
+     ],
+     "minLevel": -1000,
+     "maxLevel": 600,
+     "bassSupported": false,
+     "virtSupported": true
+    }
+   },
+   "expected": {
+    "ok": true,
+    "output": {
+     "fx": {
+      "probed": true,
+      "enabled": false,
+      "freqsHz": [
+       120,
+       910,
+       1800,
+       7000,
+       20000
+      ],
+      "minMb": -1000,
+      "maxMb": 600,
+      "bands": [
+       0,
+       0,
+       0,
+       -1261,
+       0
+      ],
+      "bass": 0,
+      "virt": 634,
+      "sessions": 1,
+      "globalAttached": null,
+      "preset": "自定义"
+     },
+     "presetNames": [
+      "平直",
+      "低音增强",
+      "低音人声",
+      "人声清晰",
+      "播客",
+      "明亮",
+      "舒缓",
+      "流行",
+      "摇滚",
+      "电子",
+      "古典",
+      "爵士",
+      "游戏",
+      "夜间"
+     ],
+     "prefs": {
+      "fx_on": false,
+      "fx_bass": 0,
+      "fx_virt": 634,
+      "fx_preset": "自定义",
+      "fx_bands": "0,0,0,-1261,0"
+     },
+     "logs": [],
+     "audioCalls": [
+      "eq:0:release",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=-1000",
+      "eq:1:band=4:level=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=634",
+      "virt:1:enabled=false",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=-1000",
+      "eq:1:band=4:level=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=634",
+      "virt:1:enabled=false",
+      "eq:1:enabled=false",
+      "eq:1:band=0:level=0",
+      "eq:1:band=1:level=0",
+      "eq:1:band=2:level=0",
+      "eq:1:band=3:level=-1000",
+      "eq:1:band=4:level=0",
+      "bass:1:enabled=false",
+      "virt:1:strength=634",
+      "virt:1:enabled=false"
+     ]
+    }
+   }
+  }
+ ]
+}
