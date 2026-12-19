@@ -246,3 +246,16 @@
 - 首次上传后手动编辑 `.github/workflows/ci.yml` 触发的 push 被版本检查拦截（`versionCode 5 -> 5 / versionName 2.4.0 -> 2.4.0`）：上一提交已包含 `2.4.0+5`，而纯 CI/文档改动不应强制再次升版本。
 - `tool/check_version_bump.py` 增加规则：若相对 base 的改动仅位于 `.github/`、`.claude/`、`tool/`、Markdown 文档或 `skills-lock.json`，跳过版本递增检查；应用文件（`lib/`、`android/`、`test/`、`pubspec.yaml` 等）改动仍强制 `X.Y.Z` 与 `+N` 严格递增。
 - 本次修复同时将版本递增到 **`2.4.1+6`**（满足每次应用更新改版本号的规则）。CI 签名配置若缺少 GitHub Secrets 会在后续步骤给出明确缺失项。
+
+### 7. CLAUDE.md 调整为优化/维护导向
+
+- 将协作指南的主要目标从「迁移 legacy」改写为「在已迁移的 Flutter 工程上持续优化、修复与迭代」：新增「当前目标：优化与修改已迁移项目」章节，明确增量优化原则、既有契约保护与有意改变行为时先确认的流程。
+- 保留 `legacy/` 只读参考、黄金夹具 strict 回归、`lib/core/**` 纯 Dart、版本递增与固定签名、液态玻璃/Android 宿主等硬性规则；将差分章节改为回归保护定位，`--allow-pending` 标记为已废弃。
+- 本次仅文档变更，未运行 Flutter 测试（Dart/Android 代码未改动）；`check_version_bump.py` 对非应用文件改动跳过版本递增。
+
+### 8. Gradle Kotlin DSL 修复（2.4.2+7）
+
+- CI 在 `android/app/build.gradle.kts:81` 脚本编译失败：`gradle.taskGraph.whenReady { graph -> ... }` 被 Kotlin DSL 解析到 `Closure` 重载，lambda 参数无法推断类型（`Closure<(raw) Any!>`）。
+- 改为显式 `gradle.taskGraph.whenReady(object : Action<TaskExecutionGraph> { ... })`，并预先捕获 `val appProject = project`；保留原有行为——请求任意 release 任务且缺少签名配置时抛出 `GradleException`。
+- 版本递增到 **`2.4.2+7`**。本地用 Gradle 8.9 最小脚本验证该 `whenReady` 片段可编译并通过 `help`；本机无 Android SDK，未运行完整 `assembleRelease`，Kotlin 源码编译与签名仍待 CI 验证。
+- 本次仅改 Android Gradle 脚本、版本与文档，Dart 代码未改，未重跑 Flutter 测试。

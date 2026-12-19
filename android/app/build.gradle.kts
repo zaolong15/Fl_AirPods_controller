@@ -1,5 +1,7 @@
 import java.util.Properties
+import org.gradle.api.Action
 import org.gradle.api.GradleException
+import org.gradle.api.execution.TaskExecutionGraph
 
 plugins {
     id("com.android.application")
@@ -78,19 +80,22 @@ android {
     }
 }
 
-gradle.taskGraph.whenReady { graph ->
-    val releaseRequested = graph.allTasks.any { task ->
-        task.project == project && task.name.contains("Release")
+val appProject = project
+gradle.taskGraph.whenReady(object : Action<TaskExecutionGraph> {
+    override fun execute(graph: TaskExecutionGraph) {
+        val releaseRequested = graph.allTasks.any { task ->
+            task.project == appProject && task.name.contains("Release")
+        }
+        if (releaseRequested && releaseSigningError != null) {
+            throw GradleException(
+                "Release signing is not configured ($releaseSigningError). " +
+                    "Set android/key.properties locally, or ANDROID_KEYSTORE_PATH / " +
+                    "ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS in CI. " +
+                    "See SIGNING.md."
+            )
+        }
     }
-    if (releaseRequested && releaseSigningError != null) {
-        throw GradleException(
-            "Release signing is not configured ($releaseSigningError). " +
-                "Set android/key.properties locally, or ANDROID_KEYSTORE_PATH / " +
-                "ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS in CI. " +
-                "See SIGNING.md."
-        )
-    }
-}
+})
 
 flutter {
     source = "../.."

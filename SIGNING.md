@@ -77,7 +77,7 @@ flutter build apk --release
   2. analyze / test；
   3. 校验 secrets → 解码临时 keystore → `keytool` 校验别名/口令 → `flutter build apk --release --no-pub`；
   4. `apksigner verify --verbose --print-certs` 并比对 `ANDROID_CERT_SHA256`；
-  5. 上传 `PodsBridge-release-apk`（压缩包内文件名 `PodsBridge-<version>.apk`，如 `PodsBridge-2.4.1+6.apk`）；
+  5. 上传 `PodsBridge-release-apk`（压缩包内文件名 `PodsBridge-<version>.apk`，如 `PodsBridge-2.4.2+7.apk`）；
   6. 清理临时 keystore，最后做 `dart format` 检查。
 - `pull_request`：只跑版本检查、analyze、test、format；不构建/上传 APK，也不需要 secrets。
 - **一次更新请尽量用一次提交/一次网页上传完成**（包含 `pubspec.yaml` 版本修改）：GitHub 网页分多次上传会触发多次 push，每次 push 都会要求相对上一次提交递增版本号。

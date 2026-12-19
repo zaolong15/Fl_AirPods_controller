@@ -2,36 +2,46 @@
 
 ## 项目是什么
 
-PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪/自适应/对话感知、电量与佩戴、点头/摇头手势、系统音效与耳机 EQ、媒体会话与正在播放、Shizuku 特权通道、HyperOS 3/4 适配）。已从 `legacy/` 的 Kotlin/Compose 工程迁移到 Flutter + Dart：
+PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪/自适应/对话感知、电量与佩戴、点头/摇头手势、系统音效与耳机 EQ、媒体会话与正在播放、Shizuku 特权通道、HyperOS 3/4 适配）。项目已完成从 `legacy/` 的 Kotlin/Compose 工程到 Flutter + Dart 的迁移，**当前处于持续优化、修复与迭代阶段**：
 
 - **Dart 负责全部协议、状态、算法、持久化语义与 UI**；
 - **Kotlin 只做薄 Android 平台通道**（系统 API 封装、前台服务、通知/磁贴/开机、媒体监听等）。
-- 包名 `app.podsbridge`，当前版本 `2.4.1+6`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
+- 包名 `app.podsbridge`，当前版本 `2.4.2+7`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
 - Flutter 3.29.3 / Dart 3.7.2（语言版本 3.6）。运行时仅依赖 Flutter SDK；dev 依赖 `flutter_test`、`flutter_lints`、`args`。不要为小功能随意引入第三方包。
+
+## 当前目标：优化与修改已迁移项目
+
+现在的 Flutter 工程本身就是工作对象，不是待完成的迁移。Claude Code 的主要目标是围绕现有工程做增量优化、问题修复和功能修改：
+
+- 常见方向：协议/连接稳定性、Android 与 HyperOS 适配、UI/UX 打磨（液态玻璃、个性化、Now Playing、响应式、无障碍）、性能与耗电（backdrop/shader 数量、Widget 重建范围、事件队列）、代码清理重构、测试与 CI/文档完善。
+- 优先保持现有对外契约与测试契约（通道协议、prefs 键、语义行为、Widget 类型约定）；只做与目标相关的改动，不顺手大改无关模块。
+- `legacy/` 不再作为改造对象或追赶目标；只有需要核对旧版协议或既有行为来源时才查阅。
+- 可以按 Flutter/Dart 惯例新增功能、抽象与测试，不必复刻 legacy 结构；但不要破坏仍被依赖的核心行为。
+- 若优化或修改会有意改变既有行为（尤其涉及黄金夹具、持久化格式、通道 Method/事件、用户可见语义），先向用户说明影响并确认，再同步契约文档、测试与 `PROGRESS.md`。
 
 ## 仓库地图
 
 | 路径 | 职责 |
 |---|---|
-| `legacy/` | 原始 Kotlin/Android 工程，**只读行为基准，禁止任何修改** |
+| `legacy/` | 原始 Kotlin/Android 工程，**只读参考（行为/协议基准），禁止任何修改**；不再作为迁移或日常开发目标 |
 | `lib/core/` | 纯 Dart 核心：`aap/`（proto_reader、head_codec、aap_protocol）、`audio/effects`、`ble/ble_battery`、`gestures/gestures`、`media/now_playing`、`store/pods_state`、`service/pods_engine`、`storage/`、`format/java_format`、`clock`、`diagnostics/log_sink`。**不得 import Flutter** |
 | `lib/platform/` | 平台端口：`PlatformService` 接口 + `AndroidPlatformService`（`MethodChannel('app.podsbridge/platform')` / `EventChannel('app.podsbridge/events')`） |
 | `lib/app/` | `PodsAppViewModel` 具体接线（prefs、引擎、串行事件队列、权限、HyperOS/Shizuku 加固）、`platform_effects_backend.dart`、`podsbridge_app.dart`、入口 `lib/main.dart` |
-| `lib/ui/` | `app_view_model.dart` 抽象 + `theme/`、`shell/`、`screens/`、`widgets/`。Widget 只通过 `AppViewModel` 访问状态与动作 |
+| `lib/ui/` | `app_view_model.dart` 抽象 + `theme/`、`shell/`、`screens/`、`widgets/`、`glass/`（液态玻璃渲染与物理）。Widget 只通过 `AppViewModel` 访问状态与动作 |
 | `android/app/src/main/kotlin/app/podsbridge/` | 23 个 Kotlin 文件：`platform/PodsBridgeHost.kt`（51 个 Method）、`PlatformEvents.kt`（17 种事件）、`aap/AapLink.kt`、`shizuku/`、`audio/`、`media/`、`service/`、`AppIconController.kt`、`HyperOsCompat.kt` 等 |
 | `test/` | `core/` 单测与黄金回放、`ui/` Widget 测试（`FakeAppViewModel` + `test_harness.dart`）、`test/fixtures/` 黄金夹具 |
-| `tool/` | `legacy_harness/`（JVM 采集器）、`diff_runner.dart` + `diff/` 适配器、`corpus/` 生成脚本、`local_pure_check.py` |
-| 文档 | `MIGRATION.md`（行为契约）、`OPEN_QUESTIONS.md`（决策）、`PROGRESS.md`（进度）、`SIGNING.md`（版本与固定签名）、`android/PLATFORM_CHANNEL.md`（通道协议）、`tool/README.md` |
+| `tool/` | `legacy_harness/`（JVM 采集器）、`diff_runner.dart` + `diff/` 适配器、`corpus/` 生成脚本、`local_pure_check.py`、`check_version_bump.py` |
+| 文档 | `MIGRATION.md`（行为契约）、`OPEN_QUESTIONS.md`（决策）、`PROGRESS.md`（进度与验证记录）、`SIGNING.md`（版本与固定签名）、`android/PLATFORM_CHANNEL.md`（通道协议）、`tool/README.md` |
 | `.claude/skills/` | 项目级已安装 skills（Flutter/Dart 架构、测试、UI/UX、响应式、动画等） |
 
 ## 硬性规则
 
 - `legacy/` 只读：不修改、不格式化、不重命名；不要改 `.gitattributes`（`* -text`，保留旧文件字节）。
-- 黄金夹具 `test/fixtures/**` 由真实 legacy Kotlin 经 `tool/legacy_harness` 生成，**期望值不可手改，不可为了通过而放宽**。发现差异先判断是 Dart 实现还是契约问题；不确定的旧行为（错误、边界、排序、编码、时区）先问用户，不要猜。
+- 黄金夹具 `test/fixtures/**` 由真实 legacy Kotlin 经 `tool/legacy_harness` 生成，是核心行为的回归保护，**期望值不可手改，不可为了通过而放宽**。不改变外部行为的优化/重构必须继续通过 strict 差分；若有意改变旧行为，先向用户确认，再更新契约与测试，不要猜。
 - 不为通过测试修改/删除测试或断言；怀疑测试有错先说明。
 - `lib/core/**` 与 `tool/diff/**` 保持纯 Dart（不 import Flutter），以便脱离 Flutter SDK 跑差分。
-- **完成定义**：对应测试全过 + `flutter analyze` 零告警 + strict 差分通过 + `dart format` 无变更 + 更新 `PROGRESS.md` + `pubspec.yaml` 版本递增，才允许提交。
-- **版本与签名**：每次更新必须递增 `pubspec.yaml` 的 `X.Y.Z+N`（CI 由 `tool/check_version_bump.py` 强制）；禁止把 keystore（`.p12`/`.jks`/`.keystore`）、口令或 `android/key.properties` 提交进仓库；发布 APK 只能由 CI 用固定 release key 签名（artifact `PodsBridge-release-apk`，流程见 `SIGNING.md`）。
+- **完成定义**：对应测试全过 + `flutter analyze` 零告警 + strict 差分通过 + `dart format` 无变更 + 更新 `PROGRESS.md` + 应用改动递增 `pubspec.yaml` 版本，才允许提交。仅文档、`.github/`、`tool/` 等非应用文件改动按 `tool/check_version_bump.py` 规则可跳过版本递增。
+- **版本与签名**：每次应用更新必须递增 `pubspec.yaml` 的 `X.Y.Z+N`（CI 由 `tool/check_version_bump.py` 强制）；禁止把 keystore（`.p12`/`.jks`/`.keystore`）、口令或 `android/key.properties` 提交进仓库；发布 APK 只能由 CI 用固定 release key 签名（artifact `PodsBridge-release-apk`，流程见 `SIGNING.md`）。
 - 提交信息末尾加 `Co-Authored-By: Claude Code <noreply@anthropic.com>`。不要 `git push`，除非用户明确要求（用户通常通过 GitHub 网页上传同步）；结束时列出需要上传的文件清单。
 - 不要声称未实际运行的验证（Android Kotlin 编译、真机行为等）已通过。
 
@@ -73,12 +83,12 @@ done
 
 - 本机无 Android SDK，APK 只能由 CI 构建（`flutter build apk --release` 需要 `SIGNING.md` 中的 Secrets）；Android 改动要明确标注「待 CI/真机验证」。纯 Dart 无 Flutter SDK 时可备用 `python tool/local_pure_check.py --dart <dart.exe> --strict-diff`。
 
-## 黄金用例与差分
+## 黄金用例与差分（回归保护）
 
 - 5 份夹具共 **1025 条**：`aap_core.json` 749（proto/head/aap）+ `gestures.json` 63 + `effects.json` 87 + `ble.json` 65 + `media.json` 61；20 个适配命令注册在 `tool/diff/adapters.dart`。当前 strict 回放 1025/1025。
-- 新增或修改核心行为：先确认契约（`MIGRATION.md` 与 `legacy/` 源码），再改 Dart；需要新夹具时用 `tool/corpus/gen_aap_fixtures.py` / `gen_core_fixtures.py` 经 harness 重新生成，不要手工编辑 `expected`。
+- 修改核心行为：先读现有 Dart 实现、对应测试与 `MIGRATION.md` 契约；`legacy/` 仅用于核对旧行为/协议来源。不改变外部行为的重构或优化必须让 strict 差分继续通过；新增的 Dart 原生逻辑用单测/Widget 测试覆盖。需要新增或重新生成 legacy 夹具时，用 `tool/corpus/gen_aap_fixtures.py` / `gen_core_fixtures.py` 经 harness 生成，不要手工编辑 `expected`。
 - 以下 Java/Kotlin 语义差异已在实现中处理，改动时不要退化：数字解析/格式化走 `JavaFormat`（Dart `int.tryParse` 接受前导空白而 Kotlin `toIntOrNull` 不接受）；Float32/Double 位模式与最短十进制；UTF-8 `allowMalformed` 替换字符；`Effects` session 升序（模拟 Java HashMap 迭代）；BLE 只匹配厂商 ID `0x004C`；JSON 中 fixed32 超界按 Gson 窄化为 Int32。
-- `--allow-pending` 仅用于迁移期，CI 已是 strict。
+- `--allow-pending` 已废弃，本地与 CI 一律 strict。
 
 ## 编码约定
 
@@ -86,6 +96,7 @@ done
 
 - Material 3 + `flutter_lints`；密封类 + switch 表达式表达事件/结果；数据类不可变。
 - 平台事件在 `PodsAppViewModel` 中经 `_eventQueue` 串行处理，保持订阅顺序与缓存刷新时机（EarDet/CaLevel 前先刷新音乐活跃/音量）。
+- 优化时优先缩小重建/重绘范围、及时释放 controller/spring/shader 资源、避免无意义的 prefs 写入；不要为了局部优化绕过 `AppViewModel`/`PlatformService` 抽象或破坏事件顺序。
 - 中文文案硬编码；时间用设备本地时区；数字/十六进制固定 ASCII 点号（不复刻 Locale 逗号小数）。
 
 ### UI 设计系统（FlClash 风格，基于已安装 Flutter UI skills）
@@ -118,6 +129,6 @@ done
 
 ## 文档与流程
 
-- 开工前先读 `PROGRESS.md` 与相关契约；完成后在 `PROGRESS.md` 如实记录验证结果与未验证项。
+- 开工前先读 `PROGRESS.md` 与相关契约/代码；完成后在 `PROGRESS.md` 如实记录改动、验证结果与未验证项。
 - 可并行的工作（调研、审计等）用子代理分担，但改动与验证由自己收口。
 - 本地生成的临时测试/截图不要留在仓库（`build/` 已忽略；`test/ui/failures/` 不应提交）。
