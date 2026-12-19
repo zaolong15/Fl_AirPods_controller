@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../../core/store/pods_state.dart';
 import '../app_view_model.dart';
-import '../glass/glass_physics.dart';
+import '../glass/glass_segmented.dart';
 import '../glass/liquid_glass.dart';
 import '../screens/control_tab.dart';
 import '../screens/diagnostics_tab.dart';
 import '../screens/effects_tab.dart';
 import '../screens/head_tab.dart';
 import '../screens/now_playing_screen.dart';
+import '../screens/personalization_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/info_banner.dart';
 import '../widgets/section_card.dart';
@@ -108,9 +108,12 @@ class _DashboardShellState extends State<DashboardShell> {
     };
     // Slide-only transition: an opacity/fade layer would wrap the page in a
     // save layer, changing the pass origin for the backdrop refraction shader.
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Widget animatedPage = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      reverseDuration: const Duration(milliseconds: 180),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+      reverseDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (Widget child, Animation<double> animation) {
@@ -168,26 +171,44 @@ class _DashboardShellState extends State<DashboardShell> {
               _StatusPill(ui: ui),
               const SizedBox(width: 10),
               Tooltip(
-                message: '主题色跟随专辑封面',
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.block,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: vm.themeSeed,
-                      shape: BoxShape.circle,
+                message: '个性化与外观',
+                child: Semantics(
+                  button: true,
+                  label: '个性化与外观',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext _) =>
+                              PersonalizationScreen(viewModel: vm),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.block,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: vm.themeSeed,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
             ],
           ),
           body: SafeArea(
@@ -273,17 +294,21 @@ class _DashboardShellState extends State<DashboardShell> {
   void _selectTab(int value) {
     if (value != _index) {
       _switchTimer?.cancel();
+      final bool reduceMotion =
+          mounted && MediaQuery.disableAnimationsOf(context);
       setState(() {
         _index = value;
-        _switching = true;
+        _switching = !reduceMotion;
       });
-      _switchTimer = Timer(const Duration(milliseconds: 240), () {
-        if (mounted) {
-          setState(() {
-            _switching = false;
-          });
-        }
-      });
+      if (!reduceMotion) {
+        _switchTimer = Timer(const Duration(milliseconds: 240), () {
+          if (mounted) {
+            setState(() {
+              _switching = false;
+            });
+          }
+        });
+      }
     }
   }
 }
@@ -386,7 +411,7 @@ const List<NavigationDestination> _destinations = <NavigationDestination>[
   ),
 ];
 
-class _FloatingDock extends StatefulWidget {
+class _FloatingDock extends StatelessWidget {
   const _FloatingDock({
     required this.selectedIndex,
     required this.onSelect,
@@ -394,78 +419,16 @@ class _FloatingDock extends StatefulWidget {
     required this.colors,
   });
 
+  static const double _height = 64;
+
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final ColorScheme scheme;
   final AppColors colors;
 
   @override
-  State<_FloatingDock> createState() => _FloatingDockState();
-}
-
-class _FloatingDockState extends State<_FloatingDock>
-    with SingleTickerProviderStateMixin {
-  static const double _height = 64;
-  static const double _lensHeight = 52;
-
-  late final Ticker _ticker;
-  final GlassSpring _slide = GlassSpring();
-  Duration _lastElapsed = Duration.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(_onTick);
-    _slide.reset(widget.selectedIndex.toDouble());
-  }
-
-  @override
-  void didUpdateWidget(covariant _FloatingDock oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
-      _startTicker();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    super.dispose();
-  }
-
-  void _startTicker() {
-    if (_ticker.isActive) return;
-    _lastElapsed = Duration.zero;
-    _ticker.start();
-  }
-
-  void _onTick(Duration elapsed) {
-    final double rawDt = (elapsed - _lastElapsed).inMicroseconds / 1e6;
-    _lastElapsed = elapsed;
-    final double dt =
-        rawDt <= 0 ? 1 / 60 : rawDt.clamp(1 / 240, 1 / 30).toDouble();
-    final bool moving;
-    final double target = widget.selectedIndex.toDouble();
-    if (mounted && MediaQuery.disableAnimationsOf(context)) {
-      _slide.reset(target);
-      moving = false;
-    } else {
-      moving = _slide.step(
-        target,
-        GlassSprings.slideOmega,
-        GlassSprings.slideZeta,
-        dt,
-      );
-    }
-    if (mounted) setState(() {});
-    if (!moving) _ticker.stop();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = widget.scheme;
-    final AppColors colors = widget.colors;
     final bool dark = theme.brightness == Brightness.dark;
     final LiquidGlassStyle panelStyle = LiquidGlassStyle(
       material: LiquidGlassMaterial.clear,
@@ -482,7 +445,7 @@ class _FloatingDockState extends State<_FloatingDock>
       tint: dark ? const Color(0xFF4A4C52) : Colors.white,
       tintOpacity: dark ? 0.50 : 0.58,
       frostOverride: dark ? 0.18 : 0.20,
-      borderRadius: _lensHeight / 2,
+      borderRadius: 999,
       refraction: 1.15,
       rimIntensity: 0.66,
       shadow: <BoxShadow>[
@@ -493,104 +456,58 @@ class _FloatingDockState extends State<_FloatingDock>
         ),
       ],
     );
+    final Widget nav = NavigationBarTheme(
+      data: NavigationBarThemeData(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((
+          Set<WidgetState> states,
+        ) {
+          final bool selected = states.contains(WidgetState.selected);
+          return theme.textTheme.labelMedium?.copyWith(
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((
+          Set<WidgetState> states,
+        ) {
+          final bool selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      child: NavigationBar(
+        backgroundColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
+        elevation: 0,
+        height: _height,
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onSelect,
+        destinations: _destinations,
+      ),
+    );
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: SizedBox(
+      child: GlassSegmentedControl(
+        itemCount: _destinations.length,
+        selectedIndex: selectedIndex,
+        onSelected: onSelect,
         height: _height,
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final double tabWidth = constraints.maxWidth / _destinations.length;
-            final double baseLensWidth = (tabWidth - 12).clamp(44.0, 110.0);
-            final double position = _slide.x.clamp(
-              0.0,
-              (_destinations.length - 1).toDouble(),
-            );
-            // Reference GlassTabs: the lens swells while it travels and
-            // settles to its resting pill shape on arrival.
-            final double travel = (position - widget.selectedIndex.toDouble())
-                .abs()
-                .clamp(0.0, 1.0);
-            final double lensWidth = baseLensWidth * (1 + 0.10 * travel);
-            final double lensHeight = _lensHeight * (1 + 0.14 * travel);
-            final double lensLeft =
-                position * tabWidth + (tabWidth - lensWidth) / 2;
-            final double lensTop = (_height - lensHeight) / 2;
-            return Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                Positioned.fill(
-                  child: LiquidGlass(
-                    designHeight: _height,
-                    style: panelStyle,
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-                Positioned(
-                  left: lensLeft,
-                  top: lensTop,
-                  width: lensWidth,
-                  height: lensHeight,
-                  child: IgnorePointer(
-                    child: LiquidGlass(
-                      designHeight: lensHeight,
-                      style: lensStyle,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: NavigationBarTheme(
-                    data: NavigationBarThemeData(
-                      backgroundColor: Colors.transparent,
-                      surfaceTintColor: Colors.transparent,
-                      elevation: 0,
-                      indicatorColor: Colors.transparent,
-                      labelTextStyle:
-                          WidgetStateProperty.resolveWith<TextStyle?>((
-                        Set<WidgetState> states,
-                      ) {
-                        final bool selected = states.contains(
-                          WidgetState.selected,
-                        );
-                        return theme.textTheme.labelMedium?.copyWith(
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                        );
-                      }),
-                      iconTheme:
-                          WidgetStateProperty.resolveWith<IconThemeData?>((
-                        Set<WidgetState> states,
-                      ) {
-                        final bool selected = states.contains(
-                          WidgetState.selected,
-                        );
-                        return IconThemeData(
-                          size: 22,
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        );
-                      }),
-                    ),
-                    child: NavigationBar(
-                      backgroundColor: Colors.transparent,
-                      indicatorColor: Colors.transparent,
-                      elevation: 0,
-                      height: _height,
-                      selectedIndex: widget.selectedIndex,
-                      onDestinationSelected: widget.onSelect,
-                      destinations: _destinations,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+        lensHorizontalInset: 6,
+        lensVerticalInset: 7,
+        swellWidth: 0.12,
+        swellHeight: 0.25,
+        maxLensWidth: 110,
+        panelUseBackdrop: false,
+        panelStyle: panelStyle,
+        lensStyle: lensStyle,
+        overlay: nav,
       ),
     );
   }

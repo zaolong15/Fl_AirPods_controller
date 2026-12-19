@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart' show ThemeMode;
+
 import '../core/aap/aap_protocol.dart';
 import '../core/aap/head_codec.dart';
 import '../core/aap/proto_reader.dart';
@@ -103,6 +105,16 @@ class PodsAppViewModel extends ui.AppViewModel {
   bool _ringing = false;
   bool _musicActive = false;
   int _musicVolume = 0;
+  int _musicVolumeMin = 0;
+  int _musicVolumeMax = 15;
+  bool _musicVolumeFixed = false;
+  int? _accentArgb;
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _reduceMotion = false;
+  String _appIconVariant = 'default';
+  int _glassRefractionPercent = 100;
+  bool _liveGlassBackdrop = true;
+  bool _personalizationLoaded = false;
   bool _ringerActive = false;
   Timer? _ringerTimer;
   Timer? _tileTimer;
@@ -216,6 +228,129 @@ class PodsAppViewModel extends ui.AppViewModel {
   int? get seedArgb => _media.state.seedArgb;
 
   @override
+  int? get accentArgb => _accentArgb;
+
+  @override
+  ThemeMode get themeMode => _themeMode;
+
+  @override
+  bool get reduceMotion => _reduceMotion;
+
+  @override
+  String get appIconVariant => _appIconVariant;
+
+  static String _hexFromArgb(int argb) {
+    final int rgb = argb & 0x00FFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  static int? _argbFromHex(String raw) {
+    String text = raw.trim();
+    if (text.startsWith('#')) text = text.substring(1);
+    if (text.length == 6) text = 'FF$text';
+    if (!RegExp(r'^[0-9a-fA-F]{8}$').hasMatch(text)) return null;
+    return int.parse(text, radix: 16) & 0xFFFFFFFF;
+  }
+
+  void _loadPersonalization() {
+    // Accent is persisted as `#RRGGBB` string: unsigned ARGB ints exceed
+    // Kotlin's signed Int and would be narrowed by the platform prefs bridge.
+    int? accent = _argbFromHex(_prefs.getString('accent_hex', ''));
+    if (accent == null) {
+      final int legacy = _prefs.getInt('accent_argb', 0);
+      if (legacy != 0) accent = legacy & 0xFFFFFFFF;
+    }
+    _accentArgb = accent;
+    _themeMode = switch (_prefs.getString('theme_mode', 'system')) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+    _reduceMotion = _prefs.getBool('reduce_motion', false);
+    _appIconVariant = _prefs.getString('app_icon', 'default');
+    _glassRefractionPercent =
+        _prefs.getInt('glass_refraction', 100).clamp(0, 150);
+    _liveGlassBackdrop = _prefs.getBool('glass_live', true);
+    _personalizationLoaded = true;
+  }
+
+  @override
+  int get glassRefractionPercent => _glassRefractionPercent;
+
+  @override
+  bool get liveGlassBackdrop => _liveGlassBackdrop;
+
+  @override
+  Future<void> setAccentArgb(int? argb) async {
+    final int? normalized =
+        argb == null ? null : (0xFF000000 | (argb & 0x00FFFFFF));
+    _accentArgb = normalized;
+    _prefs.putString(
+      'accent_hex',
+      normalized == null ? '' : _hexFromArgb(normalized),
+    );
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) async {
+    _themeMode = mode;
+    _prefs.putString(
+      'theme_mode',
+      switch (mode) {
+        ThemeMode.light => 'light',
+        ThemeMode.dark => 'dark',
+        ThemeMode.system => 'system',
+      },
+    );
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Future<void> setReduceMotion(bool on) async {
+    _reduceMotion = on;
+    _prefs.putBool('reduce_motion', on);
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Future<void> setGlassRefractionPercent(int percent) async {
+    _glassRefractionPercent = percent.clamp(0, 150);
+    _prefs.putInt('glass_refraction', _glassRefractionPercent);
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Future<void> setLiveGlassBackdrop(bool on) async {
+    _liveGlassBackdrop = on;
+    _prefs.putBool('glass_live', on);
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Future<bool> setAppIconVariant(String variant) async {
+    final String safe =
+        const <String>{'default', 'glass', 'wave', 'pods'}.contains(variant)
+            ? variant
+            : 'default';
+    bool ok = false;
+    try {
+      ok = await _platform.setAppIcon(safe);
+    } on Object catch (error) {
+      _setError('切换应用图标失败：$error');
+    }
+    if (!ok) {
+      if (_lastError == null) _setError('切换应用图标失败');
+      if (!_disposed) notifyListeners();
+      return false;
+    }
+    _appIconVariant = safe;
+    _prefs.putString('app_icon', safe);
+    if (!_disposed) notifyListeners();
+    return true;
+  }
+
+  @override
   String get spatializerInfo => _spatializerInfo;
 
   @override
@@ -234,6 +369,19 @@ class PodsAppViewModel extends ui.AppViewModel {
   // Lifecycle and permissions
   // ---------------------------------------------------------------------------
 
+  /// Loads persisted personalisation before the first frame (called from
+  /// `main()` so the saved accent/theme applies without a flash).
+  Future<void> preloadPersonalization() async {
+    if (_personalizationLoaded) return;
+    try {
+      final Map<String, Object> values = await _platform.prefsGetAll();
+      _prefs.loadValues(values);
+      _loadPersonalization();
+    } on Object {
+      // Non-fatal: defaults stay.
+    }
+  }
+
   @override
   Future<void> initialize() async {
     if (_initStarted) {
@@ -243,6 +391,7 @@ class PodsAppViewModel extends ui.AppViewModel {
     try {
       final Map<String, Object> values = await _platform.prefsGetAll();
       _prefs.loadValues(values);
+      if (!_personalizationLoaded) _loadPersonalization();
       _pods.load();
       _gestures.load();
       _effects.load();
@@ -361,7 +510,13 @@ class PodsAppViewModel extends ui.AppViewModel {
   Future<void> _refreshAudio() async {
     try {
       _musicActive = await _platform.audioIsMusicActive();
-      _musicVolume = await _platform.audioGetMusicVolume();
+      final ps.MusicVolumeInfo info = await _platform.audioGetMusicVolumeInfo();
+      if (info.ok) {
+        _applyVolumeInfo(info);
+      } else {
+        _musicVolume = await _platform.audioGetMusicVolume();
+        _musicVolumeMax = await _platform.audioGetMusicVolumeMax();
+      }
     } on Object {
       // Non-fatal.
     }
@@ -687,6 +842,62 @@ class PodsAppViewModel extends ui.AppViewModel {
     await _syncPrefsFromNative();
     if (!_disposed) {
       notifyListeners();
+    }
+  }
+
+  @override
+  int get musicVolume => _musicVolume.clamp(musicVolumeMin, musicVolumeMax);
+
+  @override
+  int get musicVolumeMin => _musicVolumeMin;
+
+  @override
+  int get musicVolumeMax => _musicVolumeMax < 1 ? 1 : _musicVolumeMax;
+
+  @override
+  bool get musicVolumeFixed => _musicVolumeFixed;
+
+  void _applyVolumeInfo(ps.MusicVolumeInfo info) {
+    if (!info.ok) return;
+    _musicVolumeMin = info.min;
+    _musicVolumeMax = info.max < 1 ? 1 : info.max;
+    if (_musicVolumeMin > _musicVolumeMax) _musicVolumeMin = _musicVolumeMax;
+    _musicVolumeFixed = info.fixed;
+    _musicVolume = info.volume.clamp(_musicVolumeMin, _musicVolumeMax);
+  }
+
+  @override
+  Future<void> refreshMusicVolume() async {
+    try {
+      _applyVolumeInfo(await _platform.audioGetMusicVolumeInfo());
+      if (!_disposed) notifyListeners();
+    } on Object {
+      // Non-fatal: keep cached values.
+    }
+  }
+
+  @override
+  Future<void> setMusicVolume(int volume) async {
+    final int min = musicVolumeMin;
+    final int max = musicVolumeMax;
+    final int clamped = volume.clamp(min, max);
+    _musicVolume = clamped;
+    if (!_disposed) notifyListeners();
+    try {
+      if (!_musicVolumeFixed) {
+        await _platform.audioSetMusicVolume(clamped);
+      }
+      // Readback is the source of truth (fixed volume, DND/OEM rejection or
+      // a routed max change can differ from the requested index).
+      _applyVolumeInfo(await _platform.audioGetMusicVolumeInfo());
+      if (!_disposed) notifyListeners();
+    } on Object {
+      try {
+        _applyVolumeInfo(await _platform.audioGetMusicVolumeInfo());
+        if (!_disposed) notifyListeners();
+      } on Object {
+        // Keep the optimistic value.
+      }
     }
   }
 
@@ -1253,12 +1464,11 @@ class _VmPlatformPorts implements PodsPlatformPorts {
   }
 
   @override
-  int getMusicVolume() => _vm._musicVolume;
+  int getMusicVolume() => _vm.musicVolume;
 
   @override
   Future<void> setMusicVolume(int volume) async {
-    await _vm._platform.audioSetMusicVolume(volume);
-    _vm._musicVolume = volume;
+    await _vm.setMusicVolume(volume);
   }
 
   @override

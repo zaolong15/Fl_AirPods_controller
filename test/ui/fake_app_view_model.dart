@@ -4,6 +4,7 @@ import 'package:podsbridge/core/gestures/gestures.dart';
 import 'package:podsbridge/core/media/now_playing.dart';
 import 'package:podsbridge/core/storage/key_value_store.dart';
 import 'package:podsbridge/core/store/pods_state.dart';
+import 'package:flutter/material.dart';
 import 'package:podsbridge/ui/app_view_model.dart';
 
 /// Scriptable [AppViewModel] for widget tests.
@@ -29,13 +30,25 @@ class FakeAppViewModel extends AppViewModel {
     this.ignoringBatteryOptimizations = false,
     this.ringerActive = false,
     this.lastError,
-    this.seedArgb,
+    int? seedArgb,
+    this.accentArgb,
+    this.themeMode = ThemeMode.system,
+    this.reduceMotion = false,
+    this.appIconVariant = 'default',
+    this.appIconResult = true,
+    this.glassRefractionPercent = 100,
+    this.liveGlassBackdrop = true,
     this.spatializerInfo = '可用：true　已开启：false　沉浸级别：0　头部追踪器：false',
     this.l2capCapabilityLabel = '未探测',
     this.nod,
     this.shake,
     this.learning,
-  })  : pods = PodsStore(store: InMemoryKeyValueStore()),
+    this.musicVolume = 7,
+    this.musicVolumeMin = 0,
+    this.musicVolumeMax = 15,
+    this.musicVolumeFixed = false,
+  })  : _initialSeedArgb = seedArgb,
+        pods = PodsStore(store: InMemoryKeyValueStore()),
         media = MediaStore(),
         deviceInfo = initialDeviceInfo ?? defaultDeviceInfo,
         selfCheck = initialSelfCheck ?? defaultSelfCheck,
@@ -106,8 +119,30 @@ class FakeAppViewModel extends AppViewModel {
   @override
   final String? hyperOsVersion;
 
+  final int? _initialSeedArgb;
+
   @override
-  final int? seedArgb;
+  int? get seedArgb => media.state.seedArgb ?? _initialSeedArgb;
+
+  @override
+  int? accentArgb;
+
+  @override
+  ThemeMode themeMode;
+
+  @override
+  bool reduceMotion;
+
+  @override
+  String appIconVariant;
+
+  bool appIconResult;
+
+  @override
+  int glassRefractionPercent;
+
+  @override
+  bool liveGlassBackdrop;
 
   @override
   final String spatializerInfo;
@@ -135,6 +170,18 @@ class FakeAppViewModel extends AppViewModel {
 
   @override
   String? learning;
+
+  @override
+  int musicVolume;
+
+  @override
+  final int musicVolumeMin;
+
+  @override
+  final int musicVolumeMax;
+
+  @override
+  final bool musicVolumeFixed;
 
   FxUi _fx;
 
@@ -480,6 +527,21 @@ class FakeAppViewModel extends AppViewModel {
     calls.add('mediaPrev');
   }
 
+  @override
+  Future<void> refreshMusicVolume() {
+    calls.add('refreshMusicVolume');
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> setMusicVolume(int volume) {
+    final int clamped = volume.clamp(musicVolumeMin, musicVolumeMax);
+    calls.add('setMusicVolume:$clamped');
+    musicVolume = clamped;
+    emit();
+    return Future<void>.value();
+  }
+
   // ---------------------------------------------------------------------------
   // Diagnostics and system integration
   // ---------------------------------------------------------------------------
@@ -570,5 +632,59 @@ class FakeAppViewModel extends AppViewModel {
   void clearLastError() {
     lastError = null;
     emit();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Personalization
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<void> setAccentArgb(int? argb) {
+    calls.add('setAccentArgb:${argb ?? 'follow'}');
+    accentArgb = argb;
+    emit();
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) {
+    calls.add('setThemeMode:${mode.name}');
+    themeMode = mode;
+    emit();
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> setReduceMotion(bool on) {
+    calls.add('setReduceMotion:$on');
+    reduceMotion = on;
+    emit();
+    return Future<void>.value();
+  }
+
+  @override
+  Future<bool> setAppIconVariant(String variant) {
+    calls.add('setAppIconVariant:$variant');
+    if (appIconResult) {
+      appIconVariant = variant;
+      emit();
+    }
+    return Future<bool>.value(appIconResult);
+  }
+
+  @override
+  Future<void> setGlassRefractionPercent(int percent) {
+    calls.add('setGlassRefractionPercent:$percent');
+    glassRefractionPercent = percent.clamp(0, 150);
+    emit();
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> setLiveGlassBackdrop(bool on) {
+    calls.add('setLiveGlassBackdrop:$on');
+    liveGlassBackdrop = on;
+    emit();
+    return Future<void>.value();
   }
 }

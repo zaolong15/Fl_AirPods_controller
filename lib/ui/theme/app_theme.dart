@@ -49,6 +49,9 @@ abstract final class AppTheme {
     error: Color(0xFFBA1A1A),
     errorContainer: Color(0xFFFFDAD6),
     onErrorContainer: Color(0xFF93000A),
+    mediaBackdrop: Color(0xFF0B0C10),
+    mediaGlass: Color(0xFF17181C),
+    mediaOn: Color(0xFFFFFFFF),
     cardShadow: <BoxShadow>[
       BoxShadow(
         color: Color(0x14000000),
@@ -92,6 +95,9 @@ abstract final class AppTheme {
     error: Color(0xFFFFB4AB),
     errorContainer: Color(0xFF93000A),
     onErrorContainer: Color(0xFFFFDAD6),
+    mediaBackdrop: Color(0xFF0B0C10),
+    mediaGlass: Color(0xFF17181C),
+    mediaOn: Color(0xFFFFFFFF),
     cardShadow: <BoxShadow>[
       BoxShadow(
         color: Color(0x5C000000),
@@ -442,6 +448,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onErrorContainer,
     required this.cardShadow,
     required this.floatShadow,
+    required this.mediaBackdrop,
+    required this.mediaGlass,
+    required this.mediaOn,
   });
 
   final Color page;
@@ -461,6 +470,11 @@ class AppColors extends ThemeExtension<AppColors> {
   final List<BoxShadow> cardShadow;
   final List<BoxShadow> floatShadow;
 
+  /// Immersive dark media surface tokens (Now Playing backdrop, glass and text).
+  final Color mediaBackdrop;
+  final Color mediaGlass;
+  final Color mediaOn;
+
   @override
   AppColors copyWith({
     Color? page,
@@ -479,6 +493,9 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onErrorContainer,
     List<BoxShadow>? cardShadow,
     List<BoxShadow>? floatShadow,
+    Color? mediaBackdrop,
+    Color? mediaGlass,
+    Color? mediaOn,
   }) {
     return AppColors(
       page: page ?? this.page,
@@ -497,6 +514,9 @@ class AppColors extends ThemeExtension<AppColors> {
       onErrorContainer: onErrorContainer ?? this.onErrorContainer,
       cardShadow: cardShadow ?? this.cardShadow,
       floatShadow: floatShadow ?? this.floatShadow,
+      mediaBackdrop: mediaBackdrop ?? this.mediaBackdrop,
+      mediaGlass: mediaGlass ?? this.mediaGlass,
+      mediaOn: mediaOn ?? this.mediaOn,
     );
   }
 
@@ -542,6 +562,9 @@ class AppColors extends ThemeExtension<AppColors> {
       )!,
       cardShadow: _lerpShadows(cardShadow, other.cardShadow, t),
       floatShadow: _lerpShadows(floatShadow, other.floatShadow, t),
+      mediaBackdrop: Color.lerp(mediaBackdrop, other.mediaBackdrop, t)!,
+      mediaGlass: Color.lerp(mediaGlass, other.mediaGlass, t)!,
+      mediaOn: Color.lerp(mediaOn, other.mediaOn, t)!,
     );
   }
 

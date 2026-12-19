@@ -160,7 +160,7 @@ class _AppSliderState extends State<AppSlider>
       logicalUnit: designUnit,
       radius: lens.radius,
       bevel: lens.bevel,
-      refract: lens.refract,
+      refract: lens.refract * LiquidGlassConfig.refractionScaleOf(context),
       mag: lens.mag,
       disp: lens.disp,
       frost: lens.frost,

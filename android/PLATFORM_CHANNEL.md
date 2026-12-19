@@ -174,7 +174,10 @@
 | `mediaPrev` | `{}` | `null` |
 | `audioDispatchMediaKey` | `{key?: "pause"\|"play"\|"next"\|"prev"\|"toggle"\|"stop", keyCode?: int}` | `bool` |
 | `audioIsMusicActive` | `{}` | `bool` |
-| `audioGetMusicVolume` | `{}` | `int`（`STREAM_MUSIC`） |
+| `audioGetMusicVolume` | `{}` | `int`（`STREAM_MUSIC` 当前音量档位） |
+| `audioGetMusicVolumeMax` | `{}` | `int`（`STREAM_MUSIC` 最大档位，读取失败回退 15） |
+| `audioGetMusicVolumeInfo` | `{}` | `{ok: bool, volume: int, min: int, max: int, fixed: bool}`（`STREAM_MUSIC` 当前/最小/最大档位与固定音量，失败 `ok=false`） |
+| `setAppIcon` | `{variant: "default"\|"glass"\|"wave"\|"pods"}` | `bool`（切换 launcher activity-alias 启用状态） |
 | `audioSetMusicVolume` | `{volume: int}` | `null`（clamp 到 min..max，同 legacy 语义的安全兜底） |
 | `callAccept` | `{}` | `bool` |
 | `callEnd` | `{}` | `bool` |
@@ -325,6 +328,7 @@ android/app/src/main/kotlin/app/podsbridge/
   audio/RingerController.kt           ToneGenerator 响铃
   media/MediaListenerService.kt       NotificationListenerService + Palette
   platform/PodsBridgeHost.kt          通道入口 / 全部 Method
+  platform/AppIconController.kt       launcher activity-alias 切换
   platform/PlatformEvents.kt          事件广播 + 有界队列
   platform/PlatformUtils.kt           unsigned bytes / NativeLog
   platform/Prefs.kt                   SharedPreferences "podsbridge"

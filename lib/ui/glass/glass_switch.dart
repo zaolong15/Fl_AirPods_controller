@@ -158,7 +158,7 @@ class _GlassSwitchState extends State<GlassSwitch>
       logicalUnit: unit,
       radius: lens.radius,
       bevel: lens.bevel,
-      refract: lens.refract,
+      refract: lens.refract * LiquidGlassConfig.refractionScaleOf(context),
       mag: lens.mag,
       disp: lens.disp,
       frost: lens.frost,

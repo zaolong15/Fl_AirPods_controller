@@ -1,6 +1,31 @@
 import 'dart:typed_data';
 
 /// Information about a bonded Bluetooth device.
+/// Media stream volume state read from Android `AudioManager`.
+class MusicVolumeInfo {
+  const MusicVolumeInfo({
+    required this.ok,
+    required this.volume,
+    required this.min,
+    required this.max,
+    required this.fixed,
+  });
+
+  static const MusicVolumeInfo fallback = MusicVolumeInfo(
+    ok: false,
+    volume: 0,
+    min: 0,
+    max: 15,
+    fixed: false,
+  );
+
+  final bool ok;
+  final int volume;
+  final int min;
+  final int max;
+  final bool fixed;
+}
+
 class BondedDeviceInfo {
   const BondedDeviceInfo({
     required this.name,
@@ -191,7 +216,12 @@ abstract interface class PlatformService {
   Future<bool> audioDispatchMediaKey(String key);
   Future<bool> audioIsMusicActive();
   Future<int> audioGetMusicVolume();
+  Future<int> audioGetMusicVolumeMax();
+  Future<MusicVolumeInfo> audioGetMusicVolumeInfo();
   Future<void> audioSetMusicVolume(int volume);
+
+  /// Switches the Android launcher icon alias (`default`/`glass`/`wave`/`pods`).
+  Future<bool> setAppIcon(String variant);
 
   Future<bool> callAccept();
   Future<bool> callEnd();

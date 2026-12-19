@@ -11,5 +11,6 @@ Future<void> main() async {
   // support ImageFilter.shader; widgets then use the painted fallback).
   await GlassShaders.ensureLoaded();
   final PodsAppViewModel viewModel = PodsAppViewModel(AndroidPlatformService());
+  await viewModel.preloadPersonalization();
   runApp(PodsBridgeApp(viewModel: viewModel));
 }

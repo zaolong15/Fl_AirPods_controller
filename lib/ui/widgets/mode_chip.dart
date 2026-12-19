@@ -17,6 +17,8 @@ class ModeChip extends StatelessWidget {
     required this.onSelected,
     this.enabled = true,
     this.liveBackdrop = false,
+    this.bare = false,
+    this.selectedTextColor,
   });
 
   static const double _height = 36;
@@ -31,6 +33,14 @@ class ModeChip extends StatelessWidget {
   /// noise-mode selector); other chips stay painted glass.
   final bool liveBackdrop;
 
+  /// When true the chip paints no glass of its own; the parent
+  /// [GlassSegmentedControl] draws the travelling lens behind it.
+  final bool bare;
+
+  /// Optional foreground override for the selected label (e.g. primary on a
+  /// neutral travelling lens).
+  final Color? selectedTextColor;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -38,7 +48,9 @@ class ModeChip extends StatelessWidget {
     final bool dark = theme.brightness == Brightness.dark;
     final bool interactive = enabled && onSelected != null;
     final Color foreground = interactive
-        ? (selected ? scheme.onPrimary : scheme.onSurface)
+        ? (selected
+            ? (selectedTextColor ?? scheme.onPrimary)
+            : scheme.onSurface)
         : scheme.onSurface.withValues(alpha: 0.38);
     final Widget choice = ChoiceChip(
       selected: selected,
@@ -80,9 +92,15 @@ class ModeChip extends StatelessWidget {
       child: choice,
     );
 
+    if (bare) {
+      return SizedBox(height: _height, child: chip);
+    }
+
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: selected ? 1 : 0),
-      duration: const Duration(milliseconds: 240),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
       builder: (BuildContext context, double t, Widget? _) {
         final double frost = interactive ? (0.28 - 0.12 * t) : 0.42;

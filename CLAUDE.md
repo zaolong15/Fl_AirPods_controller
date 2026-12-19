@@ -6,7 +6,7 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 
 - **Dart 负责全部协议、状态、算法、持久化语义与 UI**；
 - **Kotlin 只做薄 Android 平台通道**（系统 API 封装、前台服务、通知/磁贴/开机、媒体监听等）。
-- 包名 `app.podsbridge`，版本 `2.3.0+4`，minSdk 29 / compileSdk & targetSdk 35。
+- 包名 `app.podsbridge`，当前版本 `2.4.0+5`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
 - Flutter 3.29.3 / Dart 3.7.2（语言版本 3.6）。运行时仅依赖 Flutter SDK；dev 依赖 `flutter_test`、`flutter_lints`、`args`。不要为小功能随意引入第三方包。
 
 ## 仓库地图
@@ -18,10 +18,10 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 | `lib/platform/` | 平台端口：`PlatformService` 接口 + `AndroidPlatformService`（`MethodChannel('app.podsbridge/platform')` / `EventChannel('app.podsbridge/events')`） |
 | `lib/app/` | `PodsAppViewModel` 具体接线（prefs、引擎、串行事件队列、权限、HyperOS/Shizuku 加固）、`platform_effects_backend.dart`、`podsbridge_app.dart`、入口 `lib/main.dart` |
 | `lib/ui/` | `app_view_model.dart` 抽象 + `theme/`、`shell/`、`screens/`、`widgets/`。Widget 只通过 `AppViewModel` 访问状态与动作 |
-| `android/app/src/main/kotlin/app/podsbridge/` | 22 个 Kotlin 文件：`platform/PodsBridgeHost.kt`（48 个 Method）、`PlatformEvents.kt`（17 种事件）、`aap/AapLink.kt`、`shizuku/`、`audio/`、`media/`、`service/`、`HyperOsCompat.kt` 等 |
+| `android/app/src/main/kotlin/app/podsbridge/` | 23 个 Kotlin 文件：`platform/PodsBridgeHost.kt`（51 个 Method）、`PlatformEvents.kt`（17 种事件）、`aap/AapLink.kt`、`shizuku/`、`audio/`、`media/`、`service/`、`AppIconController.kt`、`HyperOsCompat.kt` 等 |
 | `test/` | `core/` 单测与黄金回放、`ui/` Widget 测试（`FakeAppViewModel` + `test_harness.dart`）、`test/fixtures/` 黄金夹具 |
 | `tool/` | `legacy_harness/`（JVM 采集器）、`diff_runner.dart` + `diff/` 适配器、`corpus/` 生成脚本、`local_pure_check.py` |
-| 文档 | `MIGRATION.md`（行为契约）、`OPEN_QUESTIONS.md`（决策）、`PROGRESS.md`（进度）、`android/PLATFORM_CHANNEL.md`（通道协议）、`tool/README.md` |
+| 文档 | `MIGRATION.md`（行为契约）、`OPEN_QUESTIONS.md`（决策）、`PROGRESS.md`（进度）、`SIGNING.md`（版本与固定签名）、`android/PLATFORM_CHANNEL.md`（通道协议）、`tool/README.md` |
 | `.claude/skills/` | 项目级已安装 skills（Flutter/Dart 架构、测试、UI/UX、响应式、动画等） |
 
 ## 硬性规则
@@ -30,7 +30,8 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 - 黄金夹具 `test/fixtures/**` 由真实 legacy Kotlin 经 `tool/legacy_harness` 生成，**期望值不可手改，不可为了通过而放宽**。发现差异先判断是 Dart 实现还是契约问题；不确定的旧行为（错误、边界、排序、编码、时区）先问用户，不要猜。
 - 不为通过测试修改/删除测试或断言；怀疑测试有错先说明。
 - `lib/core/**` 与 `tool/diff/**` 保持纯 Dart（不 import Flutter），以便脱离 Flutter SDK 跑差分。
-- **完成定义**：对应测试全过 + `flutter analyze` 零告警 + strict 差分通过 + `dart format` 无变更 + 更新 `PROGRESS.md`，才允许提交。
+- **完成定义**：对应测试全过 + `flutter analyze` 零告警 + strict 差分通过 + `dart format` 无变更 + 更新 `PROGRESS.md` + `pubspec.yaml` 版本递增，才允许提交。
+- **版本与签名**：每次更新必须递增 `pubspec.yaml` 的 `X.Y.Z+N`（CI 由 `tool/check_version_bump.py` 强制）；禁止把 keystore（`.p12`/`.jks`/`.keystore`）、口令或 `android/key.properties` 提交进仓库；发布 APK 只能由 CI 用固定 release key 签名（artifact `PodsBridge-release-apk`，流程见 `SIGNING.md`）。
 - 提交信息末尾加 `Co-Authored-By: Claude Code <noreply@anthropic.com>`。不要 `git push`，除非用户明确要求（用户通常通过 GitHub 网页上传同步）；结束时列出需要上传的文件清单。
 - 不要声称未实际运行的验证（Android Kotlin 编译、真机行为等）已通过。
 
@@ -38,7 +39,7 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 
 CI 配置 `.github/workflows/ci.yml`（Flutter 3.29.3 / Java 17 / Gradle 8.10.2）有三个 job：
 
-1. `flutter`：`flutter analyze` → `flutter test` → `flutter build apk --debug` → 上传 artifact `PodsBridge-debug-apk` → `dart format` 检查；
+1. `flutter`：版本递增检查 → `flutter analyze` → `flutter test` →（仅非 PR）解码 GitHub Secrets 中的固定 release keystore、`flutter build apk --release`、`apksigner` 校验签名/固定证书指纹、上传 artifact `PodsBridge-release-apk` → 清理临时 keystore → `dart format` 检查；
 2. `legacy-harness`：重新编译旧代码并 `--verify` 全部夹具；
 3. `diff`：夹具 schema 校验 + 严格回放。
 
@@ -70,7 +71,7 @@ for f in test/fixtures/*/*.json; do
 done
 ```
 
-- 本机无 Android SDK，APK 只能由 CI 构建；Android 改动要明确标注「待 CI/真机验证」。纯 Dart 无 Flutter SDK 时可备用 `python tool/local_pure_check.py --dart <dart.exe> --strict-diff`。
+- 本机无 Android SDK，APK 只能由 CI 构建（`flutter build apk --release` 需要 `SIGNING.md` 中的 Secrets）；Android 改动要明确标注「待 CI/真机验证」。纯 Dart 无 Flutter SDK 时可备用 `python tool/local_pure_check.py --dart <dart.exe> --strict-diff`。
 
 ## 黄金用例与差分
 
@@ -93,6 +94,7 @@ done
 - 表面靠 tone 层级而非边框；大圆角卡片 + 柔和阴影；状态色固定（success 绿 / warning 橙 / error 红），不随封面 seed 漂移；seed 主色做明度夹紧，保证深色下对比度；数字使用 tabular figures。
 - 响应式：壳层宽度 ≥900 从浮动胶囊底部 dock（`NavigationBar`）切换为侧边 `NavigationRail`；控制页宽度 ≥800 切换双列；内容区有最大宽度约束。测试会按类型查找 `NavigationBar` / `NavigationRail` / `ChoiceChip`，不要随意替换这些组件类型。
 - 改 UI 必须在 `test/ui/` 补/改 Widget 测试（用 `FakeAppViewModel` + `test_harness.dart`，默认 800×600 检查 overflow）；改主题或布局时同时检查深色主题与宽/窄屏。
+- 独立的 Now Playing 页使用当前封面字节的模糊液态玻璃背景（无封面时 seed 渐变回退）与玻璃音量条（`AppViewModel.musicVolume*`，原生 `audioGetMusicVolumeInfo`/`audioSetMusicVolume`），保持只有一个 `ArtworkBox` 与既有 `IconButton`/`ProgressRing` 测试契约。
 - 已安装 skills 位于 `.claude/skills/`，不要删除；按任务使用：`flutter-ui-ux`、`flutter-improve-design`、`flutter-adaptive-ui`、`flutter-build-responsive-layout`、`flutter-animations`、`flutter-add-widget-test`、`dart-add-unit-test`、`dart-run-static-analysis`、`flutter-apply-architecture-best-practices` 等。
 
 ### 液态玻璃（Liquid Glass，参考 bilalgursen/liquid-glass）
@@ -103,10 +105,15 @@ done
 - 真实 backdrop 折射只给少量关键控件（dock 面板+移动透镜、宽屏 rail、Hero 按钮、选中的噪声 chip、拖动中的 slider lens/switch knob、NowPlaying 播放键）；其余小控件用 painted 玻璃（`useBackdrop: false`），避免每个控件一次全屏 backdrop flip。
 - 测试环境（flutter_tester/Skia）`ImageFilter.isShaderFilterSupported == false`，默认走 `_GlassFallbackPainter`；shader 数学用 `Paint.shader` + `tester.runAsync` 做像素测试，Android 目标用本地 `impellerc.exe` 编译检查。改动后运行 `test/ui/glass_*.dart` 与相关 Widget 测试，并保持 `NavigationBar`/`NavigationRail`/`ChoiceChip`/`Slider`/`IconButton` 等既有类型契约。
 
+### 个性化与外观
+
+- `PersonalizationScreen` 通过 AppBar 的「个性化与外观」入口打开（不新增第 5 个 Tab）；设置由 `AppViewModel` 暴露并由 `PodsAppViewModel` 写入 `_prefs`（`main()` 首帧前 `preloadPersonalization()`）：强调色（默认跟随封面，`accent_hex` 按 `#RRGGBB` 字符串持久化，避免 ARGB int 被原生 Int 窄化）、主题模式（system/light/dark）、应用图标（`default`/`glass`/`wave`/`pods`，Android `activity-alias` + `AppIconController`）、减少动画、液态玻璃折射强度（0–150%）与实时背景折射开关（`LiquidGlassConfig`）。
+- `PodsBridgeApp` 只在 effective seed / themeMode / reduceMotion / glass 配置变化时重建 `MaterialApp`；reduce motion 通过 `MediaQuery.disableAnimations` 与各弹簧组件联动，不覆盖系统无障碍设置（OR 合并）。
+
 ### Android 宿主
 
 - 通道契约见 `android/PLATFORM_CHANNEL.md`：`StandardMethodCodec`；字节统一为 `List<int>`（元素 0..255，无符号）；事件为带 `type` 的 JSON map；所有 `EventSink.success` 在主线程调用；无监听时事件进容量 256 的 FIFO 队列。增删 Method/事件必须同步更新该文档。
-- 原生保持薄封装，业务逻辑留在 Dart。通知渠道 `pods_status`，偏好文件沿用 `podsbridge`（兼容旧数据）。
+- 原生保持薄封装，业务逻辑留在 Dart。通知渠道 `pods_status`，偏好文件沿用 `podsbridge`（兼容旧数据）。桌面图标切换使用 `AndroidManifest.xml` 的 4 个 `activity-alias`（`.LauncherDefault/Glass/Wave/Pods`，`MainActivity` 保留为 target）与 `AppIconController`；`audioGetMusicVolumeInfo` 返回 `{ok,volume,min,max,fixed}`。
 - HyperOS 3/4 与 Android 15/16/17（API 37）：保留 `HyperOsCompat` 的版本检测/自启动/电池优化引导、Shizuku 加固、前台服务异常兜底，以及 `aap/AapLink.kt` 的 Android 17 兼容路径（`HiddenApiBypass.newInstance` + 7/9 参 `BluetoothSocket(BluetoothAdapter, BluetoothDevice, ..., ParcelUuid)`，安全通道 `auth/encrypt=true` 并携带 Apple AAP 服务 UUID `74ec2172-0bad-4d01-8f77-997b2be0722a`，再回退旧签名与经典 `createL2capSocket/createInsecureL2capSocket`；`createL2capChannel` 属 LE CoC，不用于 AirPods）。不要移除这些回退。
 
 ## 文档与流程

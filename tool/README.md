@@ -67,3 +67,11 @@ python tool/local_pure_check.py --dart <path-to-dart.exe> --strict-diff
 ```
 
 约定：字节数组统一用无符号整数 `0..255`；64 位整数在 JSON 中以十进制字符串表示；Double 以 IEEE-754 位模式十六进制字符串表示（`%016x`）；Map 保序场景用数组表示；错误用例为 `{"ok": false, "error": "..."}`。
+
+## `check_version_bump.py`
+
+校验 `pubspec.yaml` 的 `X.Y.Z+N` 相对基准提交严格递增（versionName 与 versionCode 都要变大）。CI 中由 `EVENT_NAME` / `PUSH_BEFORE_SHA` / `PR_BASE_SHA` / `REF` 等 GitHub 环境变量驱动；`workflow_dispatch`、初始 push、tag、分支删除会跳过。本地可指定基准：
+
+```bash
+python3 tool/check_version_bump.py --base HEAD~1
+```

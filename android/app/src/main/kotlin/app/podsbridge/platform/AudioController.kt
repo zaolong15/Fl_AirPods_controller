@@ -65,6 +65,43 @@ object AudioController {
         0
     }
 
+    fun getMusicVolumeMax(): Int = try {
+        appContext?.getSystemService(AudioManager::class.java)
+            ?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+    } catch (_: Throwable) {
+        15
+    }
+
+    fun getMusicVolumeInfo(): Map<String, Any> {
+        val fallback = mapOf<String, Any>(
+            "ok" to false,
+            "volume" to 0,
+            "min" to 0,
+            "max" to 15,
+            "fixed" to false,
+        )
+        val ctx = appContext ?: return fallback
+        val am = ctx.getSystemService(AudioManager::class.java) ?: return fallback
+        return try {
+            val min = am.getStreamMinVolume(AudioManager.STREAM_MUSIC)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (min > max) {
+                fallback
+            } else {
+                mapOf(
+                    "ok" to true,
+                    "volume" to am.getStreamVolume(AudioManager.STREAM_MUSIC),
+                    "min" to min,
+                    "max" to max,
+                    "fixed" to am.isVolumeFixed,
+                )
+            }
+        } catch (t: Throwable) {
+            NativeLog.log("读取媒体音量失败: ${t.message}")
+            fallback
+        }
+    }
+
     fun setMusicVolume(volume: Int) {
         val ctx = appContext ?: return
         val am = ctx.getSystemService(AudioManager::class.java) ?: return

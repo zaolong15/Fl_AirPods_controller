@@ -181,3 +181,62 @@
   - Android 真机 Impeller 下 `BackdropFilter + ImageFilter.shader` 的运行时组合、pass-space `uRect`/DPR/滚动对齐、首帧与拖动性能尚未真机/CI APK 验证（本机无 Android SDK）；flutter test 的 Skia 软件渲染永远走 painted 回退，shader 数学仅通过 Skia `Paint.shader` 像素测试与 impellerc 编译验证。
   - live backdrop 数量控制：手机控制页同时为 dock 面板 + dock 透镜 + Hero 按钮 + 选中噪声 chip（4 个），宽屏为 rail + Hero + 选中噪声 chip（3 个）；如真机出现掉帧，可将 dock 面板/Hero 改为 `useBackdrop: false` 或启用回退。
   - 未移植参考库的 DOM 快照镜像/邻接玻璃反射、融合/水滴 budding/cohesion、mipmap 模糊（改为无模糊/双线性采样）、普通菜单/对话框/日期滚轮等其余组件；本次覆盖所需控件（dock tabs、chips、slider、switch、按钮）的核心折射与物理。
+
+## 液态玻璃可拖动滑块 + 个性化 + 播放页重构 + 固定签名（2026-12-19，版本 2.4.0+5）
+
+### 1. 可拖动/滑动液态玻璃分段滑块（底部 dock 与降噪模式）
+
+- 开源调研（2026-12-19，详见最终答复）：`liquid_glass_simple` 0.2.1（MIT，`flutter >=3.29.0`，唯一精确兼容的完整实现但 0 star/极新）、`liquid_tab_bar` 2.0.0（MIT，兼容但仅 tab bar）、`liquid_glass_easy` 5.2.0 / `liquid_glass_widgets` 1.31.0 / `liquidum` / `liquid_glass_renderer` 1.0 等成熟包均依赖 Flutter 3.41+ 的 `FragmentShader.setImageSampler(..., filterQuality:)` 或 Flutter GPU/3.47，当前 3.29.3 不可直接集成；`native_liquid_glass` 仅 iOS。结论：不引入整包，扩展现有 `lib/ui/glass` 引擎并参考其拖拽/吸附算法。
+- 新增 `lib/ui/glass/glass_segmented.dart`（`GlassSegmentedControl`）：参考 `bilalgursen/liquid-glass` 的 `GlassLens` 拖拽模型及 `liquid_glass_simple`/`liquid_glass_easy` 的交互规则：
+  - 按住/拖动时玻璃透镜跟随手指（`SPRINGS.drag`: ω40 / ζ0.999），速度驱动挤压拉伸（`stretchX/Y`、`shiftX`），穿越分段中心时 `HapticFeedback.selectionClick()` 触觉反馈；
+  - 松手吸附最近分段（`SPRINGS.slide`: ω14 / ζ0.75），短距离快速轻扫按速度方向前进一格；两端越界有橡胶带阻尼（最大约 0.42 格，松手回弹）；选择在松手时提交（一次命令/一次切页）；
+  - 透镜随按住/行进膨胀（默认 +12% 宽 / +35% 高，可按容器高度调整）；面板使用 painted 玻璃（`panelUseBackdrop: false`），只让移动中的透镜做 live 折射以减少全屏 backdrop 拷贝；`LiquidGlassScope`/`LiquidGlassConfig`/reduced-motion 生效。
+- 底部 dock（`dashboard_shell.dart`）：改为 `GlassSegmentedControl` + `NavigationBar` overlay（保留 `NavigationBar` 类型/无障碍/点击契约），支持横向拖动、轻扫切页，保留面板/透镜 live 折射与行进膨胀（dock 内 +12% 宽 / +25% 高，限制最大宽度 110）。
+- 降噪模式（`control_tab.dart`）：改为 4 等分 `GlassSegmentedControl`，内部仍为 `ModeChip`（新增 `bare` 透明玻璃模式，保留 `ChoiceChip` 类型/选中/禁用/点击契约），选中文字用 primary；单个行进玻璃透镜（live 折射）替代原先每 chip 独立玻璃；卡片渐变底板保留，最大透镜宽度 110。
+- 新增 `test/ui/glass_segmented_test.dart`（5）：拖动跟手+松手提交、轻扫前进一格、禁用忽略拖动、噪声芯片拖动、底部 dock 滑动切页。
+- 其余 `ModeChip`（预设、长按动作、听力保护、耳机 EQ 等）仍使用 painted 玻璃胶囊，避免大量 backdrop pass。
+
+### 2. 个性化与外观界面
+
+- 新增 `lib/ui/screens/personalization_screen.dart`，入口为 Dashboard AppBar 的「个性化与外观」按钮（原主题色点改为可点击，不新增第 5 个 Tab）：
+  - 强调色：默认跟随专辑封面；8 个预设色块（海蓝/靛紫/玫红/暖橙/松绿/青碧/琥珀/石墨）+ 自定义 `#RRGGBB` 输入，显示当前 effective 色；强调色以 `accent_hex` 字符串持久化（避免 unsigned ARGB 经原生 Int 窄化）。
+  - 应用图标：4 套内置自适应图标（经典 `default` / 液态玻璃 `glass` / 降噪波形 `wave` / 充电盒 `pods`），Android 通过 `activity-alias` 切换（新增 `AppIconController.kt`、`res/drawable/ic_launcher_{glass,wave,pods}_fg.xml`、`res/mipmap-anydpi-v26/ic_launcher_{glass,wave,pods}.xml`、`colors.xml` 背景色）；`MainActivity` 保留为 target，4 个 alias `.LauncherDefault/LauncherGlass/LauncherWave/LauncherPods`，默认 alias 启用、其余禁用；切换失败/返回结果通过 SnackBar 提示。
+  - 外观与动效：主题模式（跟随系统/浅色/深色）、减少动画（通过 `MaterialApp.builder` 合并 `MediaQuery.disableAnimations`，不覆盖系统无障碍，主题/切页/ModeChip/弹簧组件同步降级）。
+  - 液态玻璃：开关「实时背景折射」与「折射强度 0–150%」（`LiquidGlassConfig`：`LiquidGlass`、AppSlider/GlassSwitch 直接 uniforms 均乘 refractionScale；liveBackdrop=false 时强制 painted 回退），并显示当前 shader 能力状态。
+  - 「恢复默认个性化」按钮。
+- 状态与持久化（`AppViewModel` / `PodsAppViewModel` / `FakeAppViewModel`）：新增 `accentArgb`/`effectiveSeedArgb`/`themeMode`/`reduceMotion`/`glassRefractionPercent`/`liveGlassBackdrop`/`appIconVariant` 与 setter；`main()` 在 `runApp` 前 `await viewModel.preloadPersonalization()` 避免首屏主题闪烁；`PodsBridgeApp` 只在 effective seed / themeMode / reduceMotion / glass 配置变化时重建 `MaterialApp`，并套 `LiquidGlassConfig`。平台新增 `setAppIcon(variant)` Method（`PodsBridgeHost`）→ `AndroidPlatformService`。
+- 新增 `test/ui/personalization_test.dart`（4）：页面交互（强调色预设/跟随/hex 合法与非法、图标切换成功/失败、主题模式/减少动画/live backdrop/折射强度）、`PodsBridgeApp` 全链路（跟随封面 vs 手动强调色、深色模式、减少动画、LiquidGlassConfig）。
+
+### 3. Now Playing 页：封面液态玻璃模糊背景 + 音量调节
+
+- `now_playing_screen.dart` 重构：
+  - 背景不再使用纯色：`_NowPlayingBackdrop` 使用当前媒体 `artBytes`（`Image.memory`，320px 降采样 PNG）经 `ImageFiltered(ImageFilter.blur(38, clamp))` + 1.22 倍放大 + 颜色遮罩与左上玻璃高光；无封面时使用 seed 渐变回退（不再模糊）；背景 widget 按 art 引用与 seed 缓存、`IgnorePointer`，静态 `ui.ImageFilter` 复用。
+  - 前景改为沉浸式深色媒体 token（`AppColors` 新增 `mediaBackdrop/mediaGlass/mediaOn`），`AnnotatedRegion<SystemUiOverlayStyle>(light)` 修正状态栏图标；保留唯一 `ArtworkBox`、`ProgressRing`、既有 `IconButton` 图标/tooltip/文案/时钟/点击封面跳转通知设置等测试契约。
+  - 新增玻璃音量条：`LiquidGlass(useBackdrop: false)` + `AppSlider`（实时拖动）+ 音量图标；使用 `musicVolumeMin..musicVolumeMax`，固定音量或 `max<=min` 时禁用；`_CircleIconButton` 接线 `useBackdrop: liveBackdrop`（仅播放键 live，其余 painted），避免同页嵌套/多余 backdrop filter。
+- 音量平台接口：新增 `AudioController.getMusicVolumeInfo()` / `audioGetMusicVolumeInfo`（`{ok, volume, min, max, fixed}`，含 `getStreamMinVolume` 与 `isVolumeFixed`）；`AppViewModel` 新增 `musicVolumeMin`/`musicVolumeFixed`；`PodsAppViewModel.refreshMusicVolume/setMusicVolume` 读取/回读平台真实值（固定音量/被拒时以回读为准），`_VmPlatformPorts` 统一走 `setMusicVolume` 使对话压低/恢复也通知 UI；`FakeAppViewModel` 新增对应字段与记录。`android/PLATFORM_CHANNEL.md` 增补方法行。
+- 新增 `test/ui/now_playing_redesign_test.dart`（2）：有封面模糊层 + 无封面渐变回退、音量条拖动调用 `setMusicVolume` 与初始刷新。
+
+### 4. 版本号递增与固定发布签名（2.4.0+5）
+
+- `pubspec.yaml` 版本 `2.3.0+4` → **`2.4.0+5`**。
+- 新增 `tool/check_version_bump.py`：CI 在 push/PR 时对比 base 提交，强制 versionName 与 versionCode 均严格递增；`workflow_dispatch`、初始/新分支 push、tag、分支删除跳过；本地 `--base HEAD~1` 可测。
+- 固定 release 签名：
+  - 仓库外生成本机 keystore：`D:\Games\deepseek\PodsBridge_signing\podsbridge-release.p12`（PKCS12、RSA 4096、别名 `podsbridge`、有效期 10000 天），配套 `podsbridge-release.b64` 与 `signing-info.txt`（口令/证书 SHA-256）。**未提交进仓库**，`.gitignore` 增加 `*.p12`、`*.pfx`、`android/keystore/`。
+  - `android/app/build.gradle.kts`：新增 release signingConfig，读取 `android/key.properties` 或环境变量 `ANDROID_KEYSTORE_PATH`/`ANDROID_KEYSTORE_PASSWORD`/`ANDROID_KEY_ALIAS`/`ANDROID_KEY_PASSWORD`；任一缺失时任何 release task 明确抛 `GradleException`，不回退 debug key。
+  - `.github/workflows/ci.yml`：`flutter` job 改为 `checkout fetch-depth: 0` → 版本检查 → analyze/test →（非 PR）校验 secrets → 解码临时 keystore 到 `$RUNNER_TEMP` → `keytool` 校验别名/口令 → `flutter build apk --release --no-pub` → `apksigner verify --print-certs` 并比对 `vars.ANDROID_CERT_SHA256` → 上传 artifact `PodsBridge-release-apk`（内含 `PodsBridge-2.4.0+5.apk`）→ 清理临时 keystore；PR 不接触密钥/不产出 APK。
+  - 新增 `SIGNING.md`：GitHub Secrets/Variable 配置步骤（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_CERT_SHA256`）、密钥备份/丢失后果、本地 release 构建方式、版本规则。`README.md`、`tool/README.md`、`CLAUDE.md` 同步更新。
+- 注意：旧 debug 签名安装包与新固定 release 签名不同，首次需卸载旧版后安装新的 `PodsBridge-release-apk`。
+
+### 5. 本次本地验证（如实记录）
+
+- `flutter analyze`：**No issues found!**
+- `flutter test`：**214 个测试全部通过**（上一轮 202 + 新增 `glass_segmented_test` 5、`personalization_test` 4、`now_playing_redesign_test` 3）。
+- strict 差分：`executed=1025 passed=1025 failed=0 pending=0`（核心协议未改）。
+- `dart format --language-version=3.6 --output=none --set-exit-if-changed lib test tool`：0 changed。
+- `impellerc` Android 目标编译 `shaders/liquid_glass.frag` 通过。
+- `python tool/check_version_bump.py --base HEAD`：`version bump OK: 2.3.0+4 -> 2.4.0+5`。
+- 本地临时 golden 截图核对了 390×844 的降噪分段滑块、底部 dock 透镜、个性化页、NowPlaying 模糊封面背景与音量条（临时测试已删除）。
+- **未验证（需 CI/真机）**：
+  - Android Kotlin 编译（新增 `AppIconController`、`AudioController.getMusicVolumeInfo`、`PodsBridgeHost.setAppIcon/audioGetMusicVolumeInfo`、Manifest alias/resources、Gradle signingConfig）与 `flutter build apk --release`、`apksigner` 指纹校验；
+  - GitHub Secrets/Variable 尚未由用户配置（配置前非 PR CI 会按设计失败并列出缺失项）；
+  - 真机 Impeller 下可拖动 dock/噪声分段的折射效果、个性化桌面图标 alias 切换（HyperOS launcher 刷新/是否杀进程）、NowPlaying 全屏模糊性能、音量条与系统音量键/固定音量/DND 行为、深色状态栏图标。

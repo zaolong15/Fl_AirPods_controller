@@ -2,4 +2,7 @@
 <resources>
     <color name="bg">#FFFDF2EC</color>
     <color name="accent">#FFB4532A</color>
+    <color name="icon_bg_glass">#FF2B6EA6</color>
+    <color name="icon_bg_wave">#FF1F7A8C</color>
+    <color name="icon_bg_pods">#FF6B5BD2</color>
 </resources>

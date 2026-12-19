@@ -38,6 +38,41 @@ class LiquidGlassScope extends InheritedWidget {
       oldWidget.enabled != enabled;
 }
 
+/// App-level liquid glass tuning supplied by the personalisation settings.
+///
+/// Unlike [LiquidGlassScope] (which temporarily disables shader refraction
+/// during page transitions), this config persists user preferences: refraction
+/// strength and whether live backdrop shader refraction is allowed at all.
+class LiquidGlassConfig extends InheritedWidget {
+  const LiquidGlassConfig({
+    super.key,
+    this.refractionScale = 1,
+    this.liveBackdrop = true,
+    required super.child,
+  });
+
+  final double refractionScale;
+  final bool liveBackdrop;
+
+  static LiquidGlassConfig? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<LiquidGlassConfig>();
+  }
+
+  static double refractionScaleOf(BuildContext context) {
+    return maybeOf(context)?.refractionScale ?? 1;
+  }
+
+  static bool liveBackdropOf(BuildContext context) {
+    return maybeOf(context)?.liveBackdrop ?? true;
+  }
+
+  @override
+  bool updateShouldNotify(LiquidGlassConfig oldWidget) {
+    return oldWidget.refractionScale != refractionScale ||
+        oldWidget.liveBackdrop != liveBackdrop;
+  }
+}
+
 /// Visual configuration of a [LiquidGlass] surface.
 @immutable
 class LiquidGlassStyle {
@@ -269,7 +304,10 @@ class LiquidGlass extends StatelessWidget {
       logicalUnit: logicalUnit,
       radius: radiusDesign,
       bevel: optics.bevelWidth * (1 + 0.12 * pc),
-      refract: optics.refraction * style.refraction * (1 + 0.22 * pc),
+      refract: optics.refraction *
+          style.refraction *
+          LiquidGlassConfig.refractionScaleOf(context) *
+          (1 + 0.22 * pc),
       mag: style.magnification * pc,
       disp: style.dispersion,
       frost: frost,
@@ -380,7 +418,11 @@ class _LiquidGlassBackdropState extends State<LiquidGlassBackdrop> {
 
   void _maybeLoadShader() {
     if (!GlassShaders.filterSupported || GlassShaders.ready) return;
-    if (widget.forceFallback || !LiquidGlassScope.enabledOf(context)) return;
+    if (widget.forceFallback ||
+        !LiquidGlassScope.enabledOf(context) ||
+        !LiquidGlassConfig.liveBackdropOf(context)) {
+      return;
+    }
     if (_loadScheduled) return;
     _loadScheduled = true;
     GlassShaders.ensureLoaded().then((bool ok) {
@@ -408,7 +450,8 @@ class _LiquidGlassBackdropState extends State<LiquidGlassBackdrop> {
   bool _canUseShader(BuildContext context) {
     return GlassShaders.ready &&
         !widget.forceFallback &&
-        LiquidGlassScope.enabledOf(context);
+        LiquidGlassScope.enabledOf(context) &&
+        LiquidGlassConfig.liveBackdropOf(context);
   }
 
   @override

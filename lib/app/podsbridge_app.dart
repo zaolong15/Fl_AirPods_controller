@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../ui/app_view_model.dart';
+import '../ui/glass/liquid_glass.dart';
 import '../ui/shell/dashboard_shell.dart';
 import '../ui/theme/app_theme.dart';
 
-/// Root widget: rebuilds [MaterialApp] only when the album seed changes so
-/// frequent state updates (battery, logs, media position) do not reconstruct
-/// the theme; [DashboardShell] listens to the view model independently.
+/// Root widget: rebuilds [MaterialApp] only when the effective theme seed,
+/// appearance mode or reduce-motion preference changes so frequent state
+/// updates (battery, logs, media position) do not reconstruct the theme;
+/// [DashboardShell] listens to the view model independently.
 class PodsBridgeApp extends StatefulWidget {
   const PodsBridgeApp({super.key, required this.viewModel});
 
@@ -18,11 +20,15 @@ class PodsBridgeApp extends StatefulWidget {
 
 class _PodsBridgeAppState extends State<PodsBridgeApp> {
   int? _seed;
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _reduceMotion = false;
+  int _glassPercent = 100;
+  bool _liveBackdrop = true;
 
   @override
   void initState() {
     super.initState();
-    _seed = widget.viewModel.seedArgb;
+    _syncFromViewModel();
     widget.viewModel.addListener(_onViewModelChanged);
   }
 
@@ -32,7 +38,7 @@ class _PodsBridgeAppState extends State<PodsBridgeApp> {
     if (!identical(oldWidget.viewModel, widget.viewModel)) {
       oldWidget.viewModel.removeListener(_onViewModelChanged);
       widget.viewModel.addListener(_onViewModelChanged);
-      _seed = widget.viewModel.seedArgb;
+      _syncFromViewModel();
     }
   }
 
@@ -42,11 +48,34 @@ class _PodsBridgeAppState extends State<PodsBridgeApp> {
     super.dispose();
   }
 
+  void _syncFromViewModel() {
+    final AppViewModel vm = widget.viewModel;
+    _seed = vm.effectiveSeedArgb;
+    _themeMode = vm.themeMode;
+    _reduceMotion = vm.reduceMotion;
+    _glassPercent = vm.glassRefractionPercent;
+    _liveBackdrop = vm.liveGlassBackdrop;
+  }
+
   void _onViewModelChanged() {
-    final int? seed = widget.viewModel.seedArgb;
-    if (seed != _seed && mounted) {
+    final AppViewModel vm = widget.viewModel;
+    final int? seed = vm.effectiveSeedArgb;
+    final ThemeMode mode = vm.themeMode;
+    final bool reduce = vm.reduceMotion;
+    final int glassPercent = vm.glassRefractionPercent;
+    final bool liveBackdrop = vm.liveGlassBackdrop;
+    if ((seed != _seed ||
+            mode != _themeMode ||
+            reduce != _reduceMotion ||
+            glassPercent != _glassPercent ||
+            liveBackdrop != _liveBackdrop) &&
+        mounted) {
       setState(() {
         _seed = seed;
+        _themeMode = mode;
+        _reduceMotion = reduce;
+        _glassPercent = glassPercent;
+        _liveBackdrop = liveBackdrop;
       });
     }
   }
@@ -59,9 +88,23 @@ class _PodsBridgeAppState extends State<PodsBridgeApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightFromSeed(seed),
       darkTheme: AppTheme.darkFromSeed(seed),
-      themeMode: ThemeMode.system,
-      themeAnimationDuration: const Duration(milliseconds: 420),
+      themeMode: _themeMode,
+      themeAnimationDuration:
+          _reduceMotion ? Duration.zero : const Duration(milliseconds: 420),
       themeAnimationCurve: Curves.easeOutCubic,
+      builder: (BuildContext context, Widget? child) {
+        final MediaQueryData data = MediaQuery.of(context);
+        return MediaQuery(
+          data: data.copyWith(
+            disableAnimations: data.disableAnimations || _reduceMotion,
+          ),
+          child: LiquidGlassConfig(
+            refractionScale: _glassPercent / 100.0,
+            liveBackdrop: _liveBackdrop,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       home: DashboardShell(viewModel: widget.viewModel),
     );
   }

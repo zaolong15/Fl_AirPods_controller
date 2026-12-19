@@ -196,8 +196,49 @@ abstract class AppViewModel extends ChangeNotifier {
   /// Album-cover seed ARGB, or null to use [AppTheme.defaultSeedArgb].
   int? get seedArgb;
 
+  /// Manual accent override ARGB; null means follow the album cover seed.
+  int? get accentArgb;
+
+  /// Effective theme seed (manual accent wins over the album-cover seed).
+  int? get effectiveSeedArgb => accentArgb ?? seedArgb;
+
   /// Theme seed as a [Color], falling back to [AppTheme.defaultSeedArgb].
-  Color get themeSeed => Color(seedArgb ?? AppTheme.defaultSeedArgb);
+  Color get themeSeed =>
+      Color(accentArgb ?? seedArgb ?? AppTheme.defaultSeedArgb);
+
+  /// Persisted appearance mode (system / light / dark).
+  ThemeMode get themeMode;
+
+  /// Persisted "reduce motion" preference (disables glass spring motion).
+  bool get reduceMotion;
+
+  /// Selected launcher icon variant id: `default`, `glass`, `wave` or `pods`.
+  String get appIconVariant;
+
+  /// Sets a manual accent color, or `null` to follow the album artwork.
+  Future<void> setAccentArgb(int? argb);
+
+  /// Persists the appearance mode.
+  Future<void> setThemeMode(ThemeMode mode);
+
+  /// Persists the reduce-motion preference.
+  Future<void> setReduceMotion(bool on);
+
+  /// Glass refraction strength percentage (0..150, default 100).
+  int get glassRefractionPercent;
+
+  /// Whether live backdrop-refraction shader is allowed (false forces painted
+  /// glass fallback everywhere).
+  bool get liveGlassBackdrop;
+
+  /// Persists the glass refraction strength percentage (clamped 0..150).
+  Future<void> setGlassRefractionPercent(int percent);
+
+  /// Persists the live backdrop-refraction switch.
+  Future<void> setLiveGlassBackdrop(bool on);
+
+  /// Switches the Android launcher icon variant; returns whether it applied.
+  Future<bool> setAppIconVariant(String variant);
 
   /// Read-only Android spatializer status text:
   /// `"可用：…　已开启：…　沉浸级别：…　头部追踪器：…"` or
@@ -348,6 +389,24 @@ abstract class AppViewModel extends ChangeNotifier {
 
   /// Dispatches the media previous-track key.
   void mediaPrev();
+
+  /// Current media stream volume index (`AudioManager.STREAM_MUSIC`).
+  int get musicVolume;
+
+  /// Minimum media stream volume index (usually 0).
+  int get musicVolumeMin;
+
+  /// Maximum media stream volume index (at least 1).
+  int get musicVolumeMax;
+
+  /// Whether the platform reports a fixed-volume device.
+  bool get musicVolumeFixed;
+
+  /// Re-reads the system media volume and notifies listeners.
+  Future<void> refreshMusicVolume();
+
+  /// Sets the system media stream volume (clamped to 0..[musicVolumeMax]).
+  Future<void> setMusicVolume(int volume);
 
   // ---------------------------------------------------------------------------
   // Diagnostics and system integration

@@ -419,6 +419,28 @@ class AndroidPlatformService implements PlatformService {
       _int(await _invoke('audioGetMusicVolume'));
 
   @override
+  Future<int> audioGetMusicVolumeMax() async =>
+      _int(await _invoke('audioGetMusicVolumeMax'));
+
+  @override
+  Future<MusicVolumeInfo> audioGetMusicVolumeInfo() async {
+    final Map<String, Object?> map = _asMap(
+      await _invoke('audioGetMusicVolumeInfo'),
+    );
+    return MusicVolumeInfo(
+      ok: _bool(map['ok']),
+      volume: _int(map['volume']),
+      min: _int(map['min']),
+      max: _int(map['max'], 15),
+      fixed: _bool(map['fixed']),
+    );
+  }
+
+  @override
+  Future<bool> setAppIcon(String variant) async =>
+      _bool(await _invoke('setAppIcon', <String, Object?>{'variant': variant}));
+
+  @override
   Future<void> audioSetMusicVolume(int volume) async {
     await _invoke('audioSetMusicVolume', <String, Object?>{'volume': volume});
   }

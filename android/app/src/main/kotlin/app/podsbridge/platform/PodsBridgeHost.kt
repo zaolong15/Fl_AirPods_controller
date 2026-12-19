@@ -288,6 +288,17 @@ object PodsBridgeHost {
             }
             "audioIsMusicActive" -> result.success(AudioController.isMusicActive())
             "audioGetMusicVolume" -> result.success(AudioController.getMusicVolume())
+            "audioGetMusicVolumeMax" -> result.success(AudioController.getMusicVolumeMax())
+            "audioGetMusicVolumeInfo" -> result.success(AudioController.getMusicVolumeInfo())
+            "setAppIcon" -> {
+                val variant = stringArg(call, "variant") ?: "default"
+                val app = appContext
+                if (app == null) {
+                    result.success(false)
+                } else {
+                    result.success(AppIconController.setVariant(app, variant))
+                }
+            }
             "audioSetMusicVolume" -> {
                 val volume = (call.argument<Any>("volume") as? Number)?.toInt()
                 if (volume == null) {

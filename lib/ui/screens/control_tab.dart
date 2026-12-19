@@ -4,6 +4,7 @@ import '../../core/aap/aap_protocol.dart';
 import '../../core/ble/ble_battery.dart';
 import '../../core/store/pods_state.dart';
 import '../app_view_model.dart';
+import '../glass/glass_segmented.dart';
 import '../glass/liquid_glass.dart';
 import '../theme/app_theme.dart';
 import '../widgets/battery_bar.dart';
@@ -363,40 +364,71 @@ class _ControlTabState extends State<ControlTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // A soft seeded wash behind the glass chips gives the refraction
-          // real colour to bend while staying inside the FlClash surface system.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
-                  scheme.primaryContainer.withValues(
-                    alpha: dark ? 0.34 : 0.58,
-                  ),
-                ],
+          // Draggable liquid-glass segmented slider: the seeded wash gives
+          // the travelling lens colour to bend while the ModeChip/ChoiceChip
+          // children keep their tap, semantics and disabled contracts.
+          GlassSegmentedControl(
+            itemCount: NoiseMode.values.length,
+            selectedIndex: ui.noise == null ? -1 : ui.noise!.index,
+            enabled: ui.connected,
+            height: 50,
+            lensHorizontalInset: 5,
+            lensVerticalInset: 6,
+            maxLensWidth: 110,
+            liveBackdrop: ui.connected,
+            onSelected: (int index) {
+              vm.setNoise(NoiseMode.values[index]);
+            },
+            background: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(25),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
+                    scheme.primaryContainer.withValues(
+                      alpha: dark ? 0.34 : 0.58,
+                    ),
+                  ],
+                ),
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  for (final NoiseMode mode in NoiseMode.values)
-                    ModeChip(
-                      label: mode.label,
-                      selected: ui.noise == mode,
-                      enabled: ui.connected,
-                      liveBackdrop: true,
-                      onSelected: () {
-                        vm.setNoise(mode);
-                      },
+            lensStyle: LiquidGlassStyle(
+              material: LiquidGlassMaterial.clear,
+              tint: dark ? const Color(0xFF4A4C52) : Colors.white,
+              tintOpacity: dark ? 0.46 : 0.55,
+              frostOverride: 0.18,
+              borderRadius: 999,
+              refraction: 1.15,
+              rimIntensity: 0.66,
+              shadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.34 : 0.12),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            overlay: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                for (final NoiseMode mode in NoiseMode.values)
+                  Expanded(
+                    child: Center(
+                      child: ModeChip(
+                        label: mode.label,
+                        selected: ui.noise == mode,
+                        enabled: ui.connected,
+                        bare: true,
+                        selectedTextColor: scheme.primary,
+                        onSelected: () {
+                          vm.setNoise(mode);
+                        },
+                      ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
