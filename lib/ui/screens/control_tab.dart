@@ -4,7 +4,7 @@ import '../../core/aap/aap_protocol.dart';
 import '../../core/ble/ble_battery.dart';
 import '../../core/store/pods_state.dart';
 import '../app_view_model.dart';
-import '../glass/glass_segmented.dart';
+import '../glass/glass_noise_control.dart';
 import '../glass/liquid_glass.dart';
 import '../theme/app_theme.dart';
 import '../widgets/battery_bar.dart';
@@ -14,6 +14,7 @@ import '../widgets/mode_chip.dart';
 import '../widgets/now_playing_entry_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/toggle_row.dart';
+import 'personalization_screen.dart';
 
 /// First dashboard tab: now-playing entry, device/battery overview, connection
 /// pickers, noise control, hearing assist, touch, hearing protection,
@@ -23,10 +24,15 @@ class ControlTab extends StatefulWidget {
     super.key,
     required this.viewModel,
     required this.onOpenPlayer,
+    this.onOpenPersonalization,
   });
 
   final AppViewModel viewModel;
   final VoidCallback onOpenPlayer;
+
+  /// Opens the personalization screen. When omitted, the entry card pushes
+  /// the route directly (keeps standalone widget tests simple).
+  final VoidCallback? onOpenPersonalization;
 
   @override
   State<ControlTab> createState() => _ControlTabState();
@@ -47,6 +53,8 @@ class _ControlTabState extends State<ControlTab> {
     final PodsUi ui = vm.ui;
     final List<Widget> left = <Widget>[
       NowPlayingEntryCard(viewModel: vm, onOpen: widget.onOpenPlayer),
+      const SizedBox(height: 12),
+      _buildPersonalizationCard(context, vm),
       const SizedBox(height: 12),
       _buildDeviceCard(context, vm, ui),
       if (!ui.connected && ui.ble != null) ...<Widget>[
@@ -351,96 +359,116 @@ class _ControlTabState extends State<ControlTab> {
     );
   }
 
+  Widget _buildPersonalizationCard(BuildContext context, AppViewModel vm) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.largeCardRadius),
+        onTap: () {
+          final VoidCallback? open = widget.onOpenPersonalization;
+          if (open != null) {
+            open();
+            return;
+          }
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (BuildContext _) => PersonalizationScreen(viewModel: vm),
+            ),
+          );
+        },
+        child: Ink(
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(AppTheme.largeCardRadius),
+            boxShadow: colors.cardShadow,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.palette_outlined,
+                    size: 21,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        '个性化与外观',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '强调色 · 应用图标 · 主题 · 液态玻璃',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildNoiseCard(
     BuildContext context,
     AppViewModel vm,
     PodsUi ui,
   ) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return SectionCard(
       title: '噪声控制',
       icon: Icons.tune,
+      trailing: ModeChip(
+        label: '关闭',
+        selected: ui.noise == NoiseMode.off,
+        enabled: ui.connected,
+        onSelected: () {
+          vm.setNoise(NoiseMode.off);
+        },
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // Draggable liquid-glass segmented slider: the seeded wash gives
-          // the travelling lens colour to bend while the ModeChip/ChoiceChip
-          // children keep their tap, semantics and disabled contracts.
-          GlassSegmentedControl(
-            itemCount: NoiseMode.values.length,
-            selectedIndex: ui.noise == null ? -1 : ui.noise!.index,
+          // Unified liquid-glass noise slider: 通透 → 自适应·低/高（连续强度）
+          // → 降噪; pull down or long-press in adaptive mode to fine-tune.
+          GlassNoiseControl(
+            noise: ui.noise,
+            adaptiveLevel: ui.adaptiveLevel,
             enabled: ui.connected,
-            height: 50,
-            lensHorizontalInset: 5,
-            lensVerticalInset: 6,
-            maxLensWidth: 110,
             liveBackdrop: ui.connected,
-            onSelected: (int index) {
-              vm.setNoise(NoiseMode.values[index]);
-            },
-            background: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(25),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
-                    scheme.primaryContainer.withValues(
-                      alpha: dark ? 0.34 : 0.58,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            lensStyle: LiquidGlassStyle(
-              material: LiquidGlassMaterial.clear,
-              tint: dark ? const Color(0xFF4A4C52) : Colors.white,
-              tintOpacity: dark ? 0.46 : 0.55,
-              frostOverride: 0.18,
-              borderRadius: 999,
-              refraction: 1.15,
-              rimIntensity: 0.66,
-              shadow: <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.34 : 0.12),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            overlay: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                for (final NoiseMode mode in NoiseMode.values)
-                  Expanded(
-                    child: Center(
-                      child: ModeChip(
-                        label: mode.label,
-                        selected: ui.noise == mode,
-                        enabled: ui.connected,
-                        bare: true,
-                        selectedTextColor: scheme.primary,
-                        onSelected: () {
-                          vm.setNoise(mode);
-                        },
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            onModeSelected: vm.setNoise,
+            onAdaptiveLevel: vm.setAdaptiveLevel,
           ),
-          const SizedBox(height: 8),
-          LabeledSlider(
-            label: '自适应强度',
-            value: ui.adaptiveLevel,
-            enabled: ui.connected,
-            onCommit: vm.setAdaptiveLevel,
-            displayText: (int value) => '自适应强度：$value（0=放进更多环境音，100=更强降噪，'
-                '仅自适应模式有效）',
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           ToggleRow(
             title: '对话感知（AirPods 端）',
             value: ui.convAware == true,

@@ -190,6 +190,60 @@ class _GlassSwitchState extends State<GlassSwitch>
     final Color track =
         dark ? const Color(0xFF34353B) : const Color(0xFFC6C5C9);
 
+    final Widget content = SizedBox(
+      width: width,
+      height: widget.height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _GlassSwitchTrackPainter(
+                inactive: track,
+                accent: accent,
+                fillOpacity: pos,
+                dark: dark,
+              ),
+            ),
+          ),
+          Positioned(
+            left: centerX - lensW / 2,
+            top: centerY - lensH / 2,
+            width: lensW,
+            height: lensH,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(lensRadius),
+                  boxShadow: shadowAlpha > 0.004
+                      ? <BoxShadow>[
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: shadowAlpha,
+                            ),
+                            blurRadius: lens.shadowSoftness * unit,
+                            offset: Offset(0, lens.shadowOffset * unit),
+                          ),
+                        ]
+                      : const <BoxShadow>[],
+                ),
+                child: LiquidGlassBackdrop(
+                  uniforms: lensUniforms,
+                  borderRadius: lensRadius,
+                  forceFallback: !liveLens,
+                  geometryKey: (
+                    centerX - lensW / 2,
+                    centerY - lensH / 2,
+                    lensW,
+                    lensH,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown:
@@ -198,57 +252,10 @@ class _GlassSwitchState extends State<GlassSwitch>
           widget.enabled ? (PointerUpEvent _) => _setPressed(false) : null,
       onPointerCancel:
           widget.enabled ? (PointerCancelEvent _) => _setPressed(false) : null,
-      child: Opacity(
-        opacity: widget.enabled ? 1 : 0.55,
-        child: SizedBox(
-          width: width,
-          height: widget.height,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _GlassSwitchTrackPainter(
-                    inactive: track,
-                    accent: accent,
-                    fillOpacity: pos,
-                    dark: dark,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: centerX - lensW / 2,
-                top: centerY - lensH / 2,
-                width: lensW,
-                height: lensH,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(lensRadius),
-                      boxShadow: shadowAlpha > 0.004
-                          ? <BoxShadow>[
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: shadowAlpha,
-                                ),
-                                blurRadius: lens.shadowSoftness * unit,
-                                offset: Offset(0, lens.shadowOffset * unit),
-                              ),
-                            ]
-                          : const <BoxShadow>[],
-                    ),
-                    child: LiquidGlassBackdrop(
-                      uniforms: lensUniforms,
-                      borderRadius: lensRadius,
-                      forceFallback: !liveLens,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      // Wrapping an enabled live lens in Opacity creates a repaint boundary
+      // that can move the layer without refreshing uRect; only the disabled
+      // (fallback) state is dimmed here.
+      child: widget.enabled ? content : Opacity(opacity: 0.55, child: content),
     );
   }
 }

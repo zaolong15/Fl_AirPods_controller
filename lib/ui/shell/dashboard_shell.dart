@@ -101,6 +101,7 @@ class _DashboardShellState extends State<DashboardShell> {
               _playerOpen = true;
             });
           },
+          onOpenPersonalization: () => _openPersonalization(context, vm),
         ),
       1 => EffectsTab(viewModel: vm),
       2 => HeadTab(viewModel: vm),
@@ -169,46 +170,18 @@ class _DashboardShellState extends State<DashboardShell> {
             title: Text('PodsBridge', style: theme.textTheme.titleLarge),
             actions: <Widget>[
               _StatusPill(ui: ui),
-              const SizedBox(width: 10),
-              Tooltip(
-                message: '个性化与外观',
-                child: Semantics(
-                  button: true,
-                  label: '个性化与外观',
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (BuildContext _) =>
-                              PersonalizationScreen(viewModel: vm),
-                        ),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.block,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: vm.themeSeed,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: '个性化与外观',
+                onPressed: () {
+                  _openPersonalization(context, vm);
+                },
+                icon: Icon(
+                  Icons.palette_outlined,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
             ],
           ),
           body: SafeArea(
@@ -310,6 +283,14 @@ class _DashboardShellState extends State<DashboardShell> {
         });
       }
     }
+  }
+
+  void _openPersonalization(BuildContext context, AppViewModel vm) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => PersonalizationScreen(viewModel: vm),
+      ),
+    );
   }
 }
 
@@ -484,6 +465,7 @@ class _FloatingDock extends StatelessWidget {
       child: NavigationBar(
         backgroundColor: Colors.transparent,
         indicatorColor: Colors.transparent,
+        overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
         elevation: 0,
         height: _height,
         selectedIndex: selectedIndex,

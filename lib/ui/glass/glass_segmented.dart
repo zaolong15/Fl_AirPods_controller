@@ -354,10 +354,21 @@ class _GlassSegmentedControlState extends State<GlassSegmentedControl>
               final double baseLensH =
                   (widget.height - widget.lensVerticalInset * 2)
                       .clamp(20.0, widget.height);
-              final double lensW = baseLensW * (1 + widget.swellWidth * open);
-              final double lensH = baseLensH * (1 + widget.swellHeight * open);
+              final double lensW = math.min(
+                baseLensW * (1 + widget.swellWidth * open),
+                _itemWidth,
+              );
+              final double lensH = math.min(
+                baseLensH * (1 + widget.swellHeight * open),
+                widget.height,
+              );
               final double centerX = position * _itemWidth + _itemWidth / 2;
-              final double left = centerX - lensW / 2;
+              // Keep the swelled / rubber-band lens inside the control so edge
+              // stations never slide off-screen or under scroll clipping.
+              final double left = (centerX - lensW / 2).clamp(
+                0.0,
+                math.max(0.0, width - lensW),
+              );
               final double top = (widget.height - lensH) / 2;
 
               // Velocity-driven squash & stretch (reference RangeSlider).
@@ -393,28 +404,41 @@ class _GlassSegmentedControlState extends State<GlassSegmentedControl>
                       width: lensW,
                       height: lensH,
                       child: IgnorePointer(
-                        child: Opacity(
-                          opacity: widget.enabled ? 1 : 0.55,
-                          child: LiquidGlass(
-                            designHeight: lensH,
-                            style: lensStyle,
-                            press: open,
-                            glow: 0,
-                            lensOn: widget.enabled ? 1 : 0.55,
-                            forceFallback: !widget.enabled,
-                            useBackdrop: widget.liveBackdrop && widget.enabled,
-                            uniformsOverride:
-                                (GlassUniforms base, double logicalUnit) {
-                              return base.copyWith(
-                                stretch: Offset(
-                                  1 + stretchAbs,
-                                  1 - stretchAbs * 0.45,
-                                ),
-                                shift: Offset(-stretchSigned * 60, 0),
-                              );
-                            },
-                            child: const SizedBox.expand(),
-                          ),
+                        child: Builder(
+                          builder: (BuildContext context) {
+                            final Widget lens = LiquidGlass(
+                              key: const ValueKey<String>(
+                                'glass-segmented-lens',
+                              ),
+                              geometryKey: (left, top, lensW, lensH),
+                              designHeight: lensH,
+                              style: lensStyle,
+                              press: open,
+                              glow: 0,
+                              lensOn: widget.enabled ? 1 : 0.55,
+                              forceFallback: !widget.enabled,
+                              useBackdrop:
+                                  widget.liveBackdrop && widget.enabled,
+                              uniformsOverride:
+                                  (GlassUniforms base, double logicalUnit) {
+                                return base.copyWith(
+                                  stretch: Offset(
+                                    1 + stretchAbs,
+                                    1 - stretchAbs * 0.45,
+                                  ),
+                                  shift: Offset(-stretchSigned * 60, 0),
+                                );
+                              },
+                              child: const SizedBox.expand(),
+                            );
+                            // Never wrap an enabled live lens in Opacity: it
+                            // adds a repaint boundary that can move the layer
+                            // without re-running paint(), leaving the shader's
+                            // pass-space uRect frozen at the previous position.
+                            return widget.enabled
+                                ? lens
+                                : Opacity(opacity: 0.55, child: lens);
+                          },
                         ),
                       ),
                     ),

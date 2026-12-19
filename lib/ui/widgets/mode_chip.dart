@@ -18,6 +18,7 @@ class ModeChip extends StatelessWidget {
     this.enabled = true,
     this.liveBackdrop = false,
     this.bare = false,
+    this.compact = false,
     this.selectedTextColor,
   });
 
@@ -36,6 +37,9 @@ class ModeChip extends StatelessWidget {
   /// When true the chip paints no glass of its own; the parent
   /// [GlassSegmentedControl] draws the travelling lens behind it.
   final bool bare;
+
+  /// Tighter label size/padding for four-station sliders on narrow phones.
+  final bool compact;
 
   /// Optional foreground override for the selected label (e.g. primary on a
   /// neutral travelling lens).
@@ -62,10 +66,11 @@ class ModeChip extends StatelessWidget {
       label: Text(label),
       showCheckmark: false,
       labelStyle: theme.textTheme.labelMedium?.copyWith(
-        fontSize: 13,
+        fontSize: compact ? 11 : 13,
         fontWeight: FontWeight.w600,
         color: foreground,
       ),
+      labelPadding: compact ? const EdgeInsets.symmetric(horizontal: 2) : null,
       selectedColor: Colors.transparent,
       backgroundColor: Colors.transparent,
       disabledColor: Colors.transparent,

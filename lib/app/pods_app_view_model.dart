@@ -10,6 +10,7 @@ import '../core/audio/effects.dart';
 import '../core/ble/ble_battery.dart';
 import '../core/clock.dart';
 import '../core/gestures/gestures.dart';
+import '../core/media/audio_quality.dart';
 import '../core/media/now_playing.dart';
 import '../core/service/pods_engine.dart';
 import '../core/storage/platform_key_value_store.dart';
@@ -108,6 +109,7 @@ class PodsAppViewModel extends ui.AppViewModel {
   int _musicVolumeMin = 0;
   int _musicVolumeMax = 15;
   bool _musicVolumeFixed = false;
+  AudioQualityInfo _audioQuality = AudioQualityInfo.unknown;
   int? _accentArgb;
   ThemeMode _themeMode = ThemeMode.system;
   bool _reduceMotion = false;
@@ -437,6 +439,7 @@ class PodsAppViewModel extends ui.AppViewModel {
       await _platform.shizukuWatch();
       await _platform.telephonyStart();
       await _refreshAudio();
+      await refreshAudioQuality();
       await refreshBondedDevices();
       _ignoreFuture(_platform.serviceStartForeground());
       if (await _platform.tileConsumePendingClick()) {
@@ -857,6 +860,26 @@ class PodsAppViewModel extends ui.AppViewModel {
   @override
   bool get musicVolumeFixed => _musicVolumeFixed;
 
+  @override
+  AudioQualityInfo get audioQuality => _audioQuality;
+
+  @override
+  Future<void> refreshAudioQuality() async {
+    try {
+      final AudioQualityInfo info = await _platform.audioGetAudioQuality();
+      if (_disposed) return;
+      _audioQuality = info;
+      notifyListeners();
+    } on Object catch (error) {
+      if (_disposed) return;
+      _audioQuality = AudioQualityInfo(
+        ok: false,
+        reason: '读取音质信息失败：$error',
+      );
+      notifyListeners();
+    }
+  }
+
   void _applyVolumeInfo(ps.MusicVolumeInfo info) {
     if (!info.ok) return;
     _musicVolumeMin = info.min;
@@ -1203,8 +1226,12 @@ class PodsAppViewModel extends ui.AppViewModel {
             ),
           );
           _musicActive = playing;
+          _ignoreFuture(refreshAudioQuality());
         case 'mediaCleared':
           _media.clear();
+          _ignoreFuture(refreshAudioQuality());
+        case 'audioQuality':
+          _ignoreFuture(refreshAudioQuality());
         case 'shizukuState':
           final String state =
               event['state'] is String ? event['state']! as String : '';
@@ -1249,6 +1276,7 @@ class PodsAppViewModel extends ui.AppViewModel {
             if (hasBluetoothPermission) {
               await refreshBondedDevices();
               _ignoreFuture(_platform.serviceStartForeground());
+              _ignoreFuture(refreshAudioQuality());
             }
             if (_hasReadPhoneStatePermission) {
               await _platform.telephonyStart();
@@ -1301,6 +1329,7 @@ class PodsAppViewModel extends ui.AppViewModel {
         clearSeed: seed == null,
       ),
     );
+    _ignoreFuture(refreshAudioQuality());
   }
 
   Uint8List _toBytes(Object? raw) {

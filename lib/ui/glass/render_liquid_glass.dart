@@ -24,11 +24,14 @@ class RenderLiquidGlassFilter extends RenderProxyBox {
   RenderLiquidGlassFilter({
     required GlassUniforms uniforms,
     required double devicePixelRatio,
+    Object? geometryKey,
   })  : _uniforms = uniforms,
-        _devicePixelRatio = devicePixelRatio;
+        _devicePixelRatio = devicePixelRatio,
+        _geometryKey = geometryKey;
 
   GlassUniforms _uniforms;
   double _devicePixelRatio;
+  Object? _geometryKey;
   ui.FragmentShader? _shader;
   ui.ImageFilter? _filter;
   Rect? _lastRect;
@@ -46,6 +49,17 @@ class RenderLiquidGlassFilter extends RenderProxyBox {
   set devicePixelRatio(double value) {
     if (_devicePixelRatio == value) return;
     _devicePixelRatio = value;
+    markNeedsPaint();
+  }
+
+  /// Explicit geometry invalidation for moving lenses. Uniform changes alone
+  /// do not cover a pure translation (the shader receives `uRect` in
+  /// pass-space), and a repaint boundary above this render object (for
+  /// example an `Opacity` wrapper) can otherwise skip `paint()` while the
+  /// layer offset moves, freezing `uRect` at the old position.
+  set geometryKey(Object? value) {
+    if (_geometryKey == value) return;
+    _geometryKey = value;
     markNeedsPaint();
   }
 
@@ -138,17 +152,20 @@ class LiquidGlassFilter extends SingleChildRenderObjectWidget {
     super.key,
     required this.uniforms,
     required this.devicePixelRatio,
+    this.geometryKey,
     super.child,
   });
 
   final GlassUniforms uniforms;
   final double devicePixelRatio;
+  final Object? geometryKey;
 
   @override
   RenderLiquidGlassFilter createRenderObject(BuildContext context) {
     return RenderLiquidGlassFilter(
       uniforms: uniforms,
       devicePixelRatio: devicePixelRatio,
+      geometryKey: geometryKey,
     );
   }
 
@@ -159,6 +176,7 @@ class LiquidGlassFilter extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..uniforms = uniforms
-      ..devicePixelRatio = devicePixelRatio;
+      ..devicePixelRatio = devicePixelRatio
+      ..geometryKey = geometryKey;
   }
 }

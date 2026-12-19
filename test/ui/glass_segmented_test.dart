@@ -147,7 +147,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('noise mode chips drag across the liquid glass slider', (
+  testWidgets('noise slider drag moves across transparency to ANC', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -158,7 +158,7 @@ void main() {
       status: '已连接 · 反射',
       deviceName: 'AirPods Pro',
       deviceAddress: 'AA:BB:CC:DD:EE:FF',
-      noise: NoiseMode.off,
+      noise: NoiseMode.transparency,
     );
     final FakeAppViewModel vm = FakeAppViewModel(initialPods: connected);
     await tester.pumpWidget(
@@ -172,8 +172,8 @@ void main() {
       ),
     );
     await settle(tester);
-    final Finder from = find.widgetWithText(ModeChip, '关闭');
-    final Finder to = find.widgetWithText(ModeChip, '自适应');
+    final Finder from = find.widgetWithText(ModeChip, '通透');
+    final Finder to = find.widgetWithText(ModeChip, '降噪');
     await scrollTo(tester, from);
     final Offset start = tester.getCenter(from);
     final Offset target = tester.getCenter(to);
@@ -183,10 +183,68 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(
-      vm.calls.where((String c) => c.startsWith('setNoise:')),
-      isNotEmpty,
+    expect(vm.calls, contains('setNoise:anc'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('enabled live lens is not wrapped in Opacity and stays in bounds',
+      (
+    WidgetTester tester,
+  ) async {
+    int selected = 0;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return GlassSegmentedControl(
+              itemCount: 4,
+              selectedIndex: selected,
+              height: 50,
+              liveBackdrop: true,
+              onSelected: (int i) => setState(() => selected = i),
+              overlay: _segmentOverlay(
+                <String>['一', '二', '三', '四'],
+                selected,
+              ),
+            );
+          },
+        ),
+      ),
     );
+    final Finder lens = find.byKey(
+      const ValueKey<String>('glass-segmented-lens'),
+    );
+    expect(lens, findsOneWidget);
+    // A RepaintBoundary above the live lens can move the layer without
+    // re-running paint(), freezing the shader uRect while dragging.
+    expect(
+      find.ancestor(of: lens, matching: find.byType(Opacity)),
+      findsNothing,
+    );
+
+    final Rect control = tester.getRect(find.byType(GlassSegmentedControl));
+    final Offset start = tester.getCenter(find.text('一'));
+    final TestGesture gesture = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 20));
+    await gesture.moveBy(
+      const Offset(600, 0),
+      timeStamp: const Duration(milliseconds: 200),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+    Rect lensRect = tester.getRect(lens);
+    expect(lensRect.left, greaterThanOrEqualTo(control.left - 0.01));
+    expect(lensRect.right, lessThanOrEqualTo(control.right + 0.01));
+
+    await gesture.moveBy(
+      const Offset(-1200, 0),
+      timeStamp: const Duration(milliseconds: 300),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+    lensRect = tester.getRect(lens);
+    expect(lensRect.left, greaterThanOrEqualTo(control.left - 0.01));
+    expect(lensRect.right, lessThanOrEqualTo(control.right + 0.01));
+    await gesture.up();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 

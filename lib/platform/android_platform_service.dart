@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import '../core/media/audio_quality.dart';
 import 'platform_service.dart';
 
 /// [PlatformService] backed by the Kotlin host (`PodsBridgeHost`).
@@ -96,6 +97,22 @@ class AndroidPlatformService implements PlatformService {
 
   bool _bool(Object? raw, [bool fallback = false]) =>
       raw is bool ? raw : fallback;
+
+  String? _optString(Object? raw) {
+    if (raw is String) {
+      final String trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    return null;
+  }
+
+  int? _optInt(Object? raw) {
+    if (raw is num) {
+      final int value = raw.toInt();
+      return value > 0 ? value : null;
+    }
+    return null;
+  }
 
   @override
   Future<Map<String, Object>> prefsGetAll() async {
@@ -443,6 +460,25 @@ class AndroidPlatformService implements PlatformService {
   @override
   Future<void> audioSetMusicVolume(int volume) async {
     await _invoke('audioSetMusicVolume', <String, Object?>{'volume': volume});
+  }
+
+  @override
+  Future<AudioQualityInfo> audioGetAudioQuality() async {
+    final Map<String, Object?> m = _asMap(
+      await _invoke('audioGetAudioQuality'),
+    );
+    return AudioQualityInfo(
+      ok: _bool(m['ok']),
+      codec: _optString(m['codec']),
+      sampleRateHz: _optInt(m['sampleRateHz']),
+      bitsPerSample: _optInt(m['bitsPerSample']),
+      bitrateKbps: _optInt(m['bitrateKbps']),
+      channelCount: _optInt(m['channelCount']),
+      outputType: _optString(m['outputType']),
+      outputName: _optString(m['outputName']),
+      source: _optString(m['source']),
+      reason: _optString(m['reason']),
+    );
   }
 
   @override

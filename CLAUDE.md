@@ -6,7 +6,7 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 
 - **Dart 负责全部协议、状态、算法、持久化语义与 UI**；
 - **Kotlin 只做薄 Android 平台通道**（系统 API 封装、前台服务、通知/磁贴/开机、媒体监听等）。
-- 包名 `app.podsbridge`，当前版本 `2.4.2+7`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
+- 包名 `app.podsbridge`，当前版本 `2.5.0+8`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
 - Flutter 3.29.3 / Dart 3.7.2（语言版本 3.6）。运行时仅依赖 Flutter SDK；dev 依赖 `flutter_test`、`flutter_lints`、`args`。不要为小功能随意引入第三方包。
 
 ## 当前目标：优化与修改已迁移项目
@@ -28,7 +28,7 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 | `lib/platform/` | 平台端口：`PlatformService` 接口 + `AndroidPlatformService`（`MethodChannel('app.podsbridge/platform')` / `EventChannel('app.podsbridge/events')`） |
 | `lib/app/` | `PodsAppViewModel` 具体接线（prefs、引擎、串行事件队列、权限、HyperOS/Shizuku 加固）、`platform_effects_backend.dart`、`podsbridge_app.dart`、入口 `lib/main.dart` |
 | `lib/ui/` | `app_view_model.dart` 抽象 + `theme/`、`shell/`、`screens/`、`widgets/`、`glass/`（液态玻璃渲染与物理）。Widget 只通过 `AppViewModel` 访问状态与动作 |
-| `android/app/src/main/kotlin/app/podsbridge/` | 23 个 Kotlin 文件：`platform/PodsBridgeHost.kt`（51 个 Method）、`PlatformEvents.kt`（17 种事件）、`aap/AapLink.kt`、`shizuku/`、`audio/`、`media/`、`service/`、`AppIconController.kt`、`HyperOsCompat.kt` 等 |
+| `android/app/src/main/kotlin/app/podsbridge/` | 24 个 Kotlin 文件：`platform/PodsBridgeHost.kt`（52 个 Method）、`PlatformEvents.kt`（18 种事件）、`platform/AudioQualityController.kt`、`aap/AapLink.kt`、`shizuku/`、`audio/`、`media/`、`service/`、`AppIconController.kt`、`HyperOsCompat.kt` 等 |
 | `test/` | `core/` 单测与黄金回放、`ui/` Widget 测试（`FakeAppViewModel` + `test_harness.dart`）、`test/fixtures/` 黄金夹具 |
 | `tool/` | `legacy_harness/`（JVM 采集器）、`diff_runner.dart` + `diff/` 适配器、`corpus/` 生成脚本、`local_pure_check.py`、`check_version_bump.py` |
 | 文档 | `MIGRATION.md`（行为契约）、`OPEN_QUESTIONS.md`（决策）、`PROGRESS.md`（进度与验证记录）、`SIGNING.md`（版本与固定签名）、`android/PLATFORM_CHANNEL.md`（通道协议）、`tool/README.md` |
@@ -105,26 +105,28 @@ done
 - 表面靠 tone 层级而非边框；大圆角卡片 + 柔和阴影；状态色固定（success 绿 / warning 橙 / error 红），不随封面 seed 漂移；seed 主色做明度夹紧，保证深色下对比度；数字使用 tabular figures。
 - 响应式：壳层宽度 ≥900 从浮动胶囊底部 dock（`NavigationBar`）切换为侧边 `NavigationRail`；控制页宽度 ≥800 切换双列；内容区有最大宽度约束。测试会按类型查找 `NavigationBar` / `NavigationRail` / `ChoiceChip`，不要随意替换这些组件类型。
 - 改 UI 必须在 `test/ui/` 补/改 Widget 测试（用 `FakeAppViewModel` + `test_harness.dart`，默认 800×600 检查 overflow）；改主题或布局时同时检查深色主题与宽/窄屏。
-- 独立的 Now Playing 页使用当前封面字节的模糊液态玻璃背景（无封面时 seed 渐变回退）与玻璃音量条（`AppViewModel.musicVolume*`，原生 `audioGetMusicVolumeInfo`/`audioSetMusicVolume`），保持只有一个 `ArtworkBox` 与既有 `IconButton`/`ProgressRing` 测试契约。
+- 独立的 Now Playing 页采用“封面舞台 + 玻璃控制甲板”布局（宽屏 ≥760 双列、窄屏单列）：模糊封面液态玻璃背景（无封面时 seed 渐变回退）、只读波形进度轨（`CustomPaint`，不是 `Slider`）、玻璃音量条（`AppViewModel.musicVolume*`，原生 `audioGetMusicVolumeInfo`/`audioSetMusicVolume`）与“音频音质”卡片（`AppViewModel.audioQuality` / `refreshAudioQuality`，原生 `audioGetAudioQuality` + `audioQuality` 事件，展示 A2DP 编码/采样率/位深/声道与输出路由，缺数据时诚实显示 `音质未检测` + 原因，不伪造码率）。保持恰好一个 `ArtworkBox`、一个 `AppSlider`/`Slider`、既有 `IconButton`/`ProgressRing` 测试契约。
+- 噪声控制使用 `GlassNoiseControl`（`lib/ui/glass/glass_noise_control.dart`）：四站连续液态玻璃滑块 通透 → 自适应·低 → 自适应·高 → 降噪，中间两站之间连续映射 `adaptiveLevel` 0..100；自适应模式下长按或向下拉动进入微调（上下移动调整强度，松开提交一次）；`关闭` 是 `SectionCard.trailing` 上独立的 `ModeChip`。保持 `ModeChip` 标签/禁用态与“拖动/长按期间不重复下发、松开提交”的语义。
 - 已安装 skills 位于 `.claude/skills/`，不要删除；按任务使用：`flutter-ui-ux`、`flutter-improve-design`、`flutter-adaptive-ui`、`flutter-build-responsive-layout`、`flutter-animations`、`flutter-add-widget-test`、`dart-add-unit-test`、`dart-run-static-analysis`、`flutter-apply-architecture-best-practices` 等。
 
 ### 液态玻璃（Liquid Glass，参考 bilalgursen/liquid-glass）
 
 - 着色器 `shaders/liquid_glass.frag` 通过 `pubspec.yaml` 的 `flutter.shaders` 注册；uniform 索引集中在 `lib/ui/glass/glass_shader.dart` 的 `GlassUniformIndex`，必须与 shader 声明顺序一致（`uSize`、`uBack` 由引擎/`ImageFilter.shader` 填充；`uRect` 由 `RenderLiquidGlassFilter` 写入）。不要添加未使用的 uniform、`vec3` 或 uniform 数组（SkSL/Vulkan 布局/索引会变）；`textureLod`、UBO、`fwidth`（SkSL 运行时不支持）不可用。
 - `ImageFilter.shader` 仅在 Impeller 可用；`uSize`/`FlutterFragCoord()` 是整个父 pass 的物理像素空间，因此玻璃 rect 必须在 `paint()` 用 `getTransformTo(null) * dpr` 计算并经 `uRect` 传入。uniform/rect 变化必须创建新的 `FragmentShader` + `ImageFilter`，旧 shader 帧后释放。
-- 不要在 live backdrop 玻璃外包裹 `Opacity`/`FadeTransition`/`Transform.scale` 或嵌套 `BackdropFilter`（会改变 pass 原点或导致 rect 过期）；页面切换用 `LiquidGlassScope(enabled: false)` 临时回退，press 形变走 `uShapeScale`。
+- 不要在 live backdrop 玻璃外包裹 `Opacity`/`FadeTransition`/`Transform.scale` 或嵌套 `BackdropFilter`（会改变 pass 原点或导致 rect 过期）；页面切换用 `LiquidGlassScope(enabled: false)` 临时回退，press 形变走 `uShapeScale`。特别注意：`RenderOpacity` 即使 opacity=1 也是 repaint boundary，包住移动中的 live lens 会让 `Positioned` 平移只改层 offset 而不重跑 `paint()`，`uRect` 冻结在旧位置，表现为“滑到一定程度被遮挡/消失”；enabled 状态禁止用它包裹透镜（禁用态因 `forceFallback` 才可包）。
+- 任何会移动/缩放 live 玻璃面的组件（`GlassSegmentedControl`、`GlassNoiseControl`、`GlassSwitch`、`AppSlider`）都必须传入 `geometryKey`（如 `(left, top, width, height)`），`RenderLiquidGlassFilter` 在同一 uniforms 下几何变化时强制重绘刷新 pass-space `uRect`；同时透镜尺寸与位置必须夹紧在控件/自身列范围内，禁止靠 `Clip.none` 越界滑出屏幕。
 - 真实 backdrop 折射只给少量关键控件（dock 面板+移动透镜、宽屏 rail、Hero 按钮、选中的噪声 chip、拖动中的 slider lens/switch knob、NowPlaying 播放键）；其余小控件用 painted 玻璃（`useBackdrop: false`），避免每个控件一次全屏 backdrop flip。
 - 测试环境（flutter_tester/Skia）`ImageFilter.isShaderFilterSupported == false`，默认走 `_GlassFallbackPainter`；shader 数学用 `Paint.shader` + `tester.runAsync` 做像素测试，Android 目标用本地 `impellerc.exe` 编译检查。改动后运行 `test/ui/glass_*.dart` 与相关 Widget 测试，并保持 `NavigationBar`/`NavigationRail`/`ChoiceChip`/`Slider`/`IconButton` 等既有类型契约。
 
 ### 个性化与外观
 
-- `PersonalizationScreen` 通过 AppBar 的「个性化与外观」入口打开（不新增第 5 个 Tab）；设置由 `AppViewModel` 暴露并由 `PodsAppViewModel` 写入 `_prefs`（`main()` 首帧前 `preloadPersonalization()`）：强调色（默认跟随封面，`accent_hex` 按 `#RRGGBB` 字符串持久化，避免 ARGB int 被原生 Int 窄化）、主题模式（system/light/dark）、应用图标（`default`/`glass`/`wave`/`pods`，Android `activity-alias` + `AppIconController`）、减少动画、液态玻璃折射强度（0–150%）与实时背景折射开关（`LiquidGlassConfig`）。
+- `PersonalizationScreen` 通过 AppBar 的调色板 `IconButton`（tooltip `个性化与外观`）以及控制页顶部的“个性化与外观”卡片两个入口打开（不新增第 5 个 Tab）；设置由 `AppViewModel` 暴露并由 `PodsAppViewModel` 写入 `_prefs`（`main()` 首帧前 `preloadPersonalization()`）：强调色（默认跟随封面，`accent_hex` 按 `#RRGGBB` 字符串持久化，避免 ARGB int 被原生 Int 窄化）、主题模式（system/light/dark）、应用图标（`default`/`glass`/`wave`/`pods`，Android `activity-alias` + `AppIconController`）、减少动画、液态玻璃折射强度（0–150%）与实时背景折射开关（`LiquidGlassConfig`）。“恢复默认个性化”同时重置玻璃设置并处理图标切换失败提示。
 - `PodsBridgeApp` 只在 effective seed / themeMode / reduceMotion / glass 配置变化时重建 `MaterialApp`；reduce motion 通过 `MediaQuery.disableAnimations` 与各弹簧组件联动，不覆盖系统无障碍设置（OR 合并）。
 
 ### Android 宿主
 
 - 通道契约见 `android/PLATFORM_CHANNEL.md`：`StandardMethodCodec`；字节统一为 `List<int>`（元素 0..255，无符号）；事件为带 `type` 的 JSON map；所有 `EventSink.success` 在主线程调用；无监听时事件进容量 256 的 FIFO 队列。增删 Method/事件必须同步更新该文档。
-- 原生保持薄封装，业务逻辑留在 Dart。通知渠道 `pods_status`，偏好文件沿用 `podsbridge`（兼容旧数据）。桌面图标切换使用 `AndroidManifest.xml` 的 4 个 `activity-alias`（`.LauncherDefault/Glass/Wave/Pods`，`MainActivity` 保留为 target）与 `AppIconController`；`audioGetMusicVolumeInfo` 返回 `{ok,volume,min,max,fixed}`。
+- 原生保持薄封装，业务逻辑留在 Dart。通知渠道 `pods_status`，偏好文件沿用 `podsbridge`（兼容旧数据）。桌面图标切换使用 `AndroidManifest.xml` 的 4 个 `activity-alias`（`.LauncherDefault/Glass/Wave/Pods`，`MainActivity` 保留为 target）与 `AppIconController`；`audioGetMusicVolumeInfo` 返回 `{ok,volume,min,max,fixed}`；`audioGetAudioQuality` 返回输出路由 + A2DP 编码快照（`AudioQualityController`，A2DP `CODEC_CONFIG_CHANGED` 广播 + 限频反射初始查询；普通 App 不可得的码率/LE Audio 详情不伪造），并发送 `audioQuality` 事件。
 - HyperOS 3/4 与 Android 15/16/17（API 37）：保留 `HyperOsCompat` 的版本检测/自启动/电池优化引导、Shizuku 加固、前台服务异常兜底，以及 `aap/AapLink.kt` 的 Android 17 兼容路径（`HiddenApiBypass.newInstance` + 7/9 参 `BluetoothSocket(BluetoothAdapter, BluetoothDevice, ..., ParcelUuid)`，安全通道 `auth/encrypt=true` 并携带 Apple AAP 服务 UUID `74ec2172-0bad-4d01-8f77-997b2be0722a`，再回退旧签名与经典 `createL2capSocket/createInsecureL2capSocket`；`createL2capChannel` 属 LE CoC，不用于 AirPods）。不要移除这些回退。
 
 ## 文档与流程

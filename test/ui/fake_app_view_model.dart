@@ -1,6 +1,7 @@
 import 'package:podsbridge/core/aap/aap_protocol.dart';
 import 'package:podsbridge/core/audio/effects.dart';
 import 'package:podsbridge/core/gestures/gestures.dart';
+import 'package:podsbridge/core/media/audio_quality.dart';
 import 'package:podsbridge/core/media/now_playing.dart';
 import 'package:podsbridge/core/storage/key_value_store.dart';
 import 'package:podsbridge/core/store/pods_state.dart';
@@ -47,7 +48,9 @@ class FakeAppViewModel extends AppViewModel {
     this.musicVolumeMin = 0,
     this.musicVolumeMax = 15,
     this.musicVolumeFixed = false,
-  })  : _initialSeedArgb = seedArgb,
+    AudioQualityInfo? audioQuality,
+  })  : audioQuality = audioQuality ?? AudioQualityInfo.unknown,
+        _initialSeedArgb = seedArgb,
         pods = PodsStore(store: InMemoryKeyValueStore()),
         media = MediaStore(),
         deviceInfo = initialDeviceInfo ?? defaultDeviceInfo,
@@ -182,6 +185,9 @@ class FakeAppViewModel extends AppViewModel {
 
   @override
   final bool musicVolumeFixed;
+
+  @override
+  AudioQualityInfo audioQuality;
 
   FxUi _fx;
 
@@ -539,6 +545,12 @@ class FakeAppViewModel extends AppViewModel {
     calls.add('setMusicVolume:$clamped');
     musicVolume = clamped;
     emit();
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> refreshAudioQuality() {
+    calls.add('refreshAudioQuality');
     return Future<void>.value();
   }
 

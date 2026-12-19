@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/aap/aap_protocol.dart';
 import '../core/audio/effects.dart';
 import '../core/gestures/gestures.dart';
+import '../core/media/audio_quality.dart';
 import '../core/media/now_playing.dart';
 import '../core/store/pods_state.dart';
 import 'theme/app_theme.dart';
@@ -142,6 +143,13 @@ abstract class AppViewModel extends ChangeNotifier {
 
   /// Current media snapshot (title, artist, artwork bytes, position, seed...).
   NowPlaying get nowPlaying => media.state;
+
+  /// Measured audio quality snapshot for the Now Playing page (codec, sample
+  /// rate, bit depth, bitrate and output route when available).
+  AudioQualityInfo get audioQuality;
+
+  /// Re-queries the native audio-quality info and notifies listeners.
+  Future<void> refreshAudioQuality();
 
   /// Whether the Android notification listener is connected.
   bool get listenerReady => media.listenerConnected;

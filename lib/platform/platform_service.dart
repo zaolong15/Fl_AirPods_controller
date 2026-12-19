@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../core/media/audio_quality.dart';
+
 /// Information about a bonded Bluetooth device.
 /// Media stream volume state read from Android `AudioManager`.
 class MusicVolumeInfo {
@@ -219,6 +221,11 @@ abstract interface class PlatformService {
   Future<int> audioGetMusicVolumeMax();
   Future<MusicVolumeInfo> audioGetMusicVolumeInfo();
   Future<void> audioSetMusicVolume(int volume);
+
+  /// Reads the active playback/Bluetooth audio quality info. Never throws for
+  /// missing permissions: returns an [AudioQualityInfo] with `ok=false` and a
+  /// `reason` instead.
+  Future<AudioQualityInfo> audioGetAudioQuality();
 
   /// Switches the Android launcher icon alias (`default`/`glass`/`wave`/`pods`).
   Future<bool> setAppIcon(String variant);

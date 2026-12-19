@@ -88,6 +88,7 @@ object PodsBridgeHost {
         LinkController.init(app)
         BleController.init(app)
         AudioController.init(app)
+        AudioQualityController.init(app)
         EffectsController.init(app)
         ShizukuController.init(app)
 
@@ -290,6 +291,7 @@ object PodsBridgeHost {
             "audioGetMusicVolume" -> result.success(AudioController.getMusicVolume())
             "audioGetMusicVolumeMax" -> result.success(AudioController.getMusicVolumeMax())
             "audioGetMusicVolumeInfo" -> result.success(AudioController.getMusicVolumeInfo())
+            "audioGetAudioQuality" -> result.success(AudioQualityController.getAudioQualityInfo())
             "setAppIcon" -> {
                 val variant = stringArg(call, "variant") ?: "default"
                 val app = appContext

@@ -4,6 +4,7 @@ import 'package:podsbridge/core/aap/aap_protocol.dart';
 import 'package:podsbridge/core/ble/ble_battery.dart';
 import 'package:podsbridge/core/store/pods_state.dart';
 import 'package:podsbridge/ui/app_view_model.dart';
+import 'package:podsbridge/ui/glass/glass_noise_control.dart';
 import 'package:podsbridge/ui/widgets/battery_bar.dart';
 import 'package:podsbridge/ui/widgets/labeled_slider.dart';
 import 'package:podsbridge/ui/widgets/mode_chip.dart';
@@ -177,7 +178,8 @@ void main() {
     );
   });
 
-  testWidgets('noise chips, adaptive slider and conversation awareness', (
+  testWidgets(
+      'unified noise slider, separate off option and conversation awareness', (
     WidgetTester tester,
   ) async {
     final FakeAppViewModel vm = FakeAppViewModel(initialPods: _connectedPods);
@@ -185,33 +187,34 @@ void main() {
 
     final Finder ancChip = find.widgetWithText(ModeChip, '降噪');
     expect(tester.widget<ModeChip>(ancChip).selected, isTrue);
+    expect(find.widgetWithText(ModeChip, '通透'), findsOneWidget);
+    expect(find.widgetWithText(ModeChip, '自适应·低'), findsOneWidget);
+    expect(find.widgetWithText(ModeChip, '自适应·高'), findsOneWidget);
+    expect(find.byType(GlassNoiseControl), findsOneWidget);
+    // The old separate adaptive slider is folded into the unified slider.
+    expect(
+      find.byWidgetPredicate(
+        (Widget w) => w is LabeledSlider && w.label == '自适应强度',
+      ),
+      findsNothing,
+    );
+
+    final Finder offChip = find.widgetWithText(ModeChip, '关闭');
+    await scrollTo(tester, offChip);
+    await tapAndSettle(tester, offChip);
+    expect(vm.calls, contains('setNoise:off'));
 
     final Finder transparencyChip = find.widgetWithText(ModeChip, '通透');
     await scrollTo(tester, transparencyChip);
     await tapAndSettle(tester, transparencyChip);
     expect(vm.calls, contains('setNoise:transparency'));
 
-    final Finder adaptiveSlider = find.descendant(
-      of: find.byWidgetPredicate(
-        (Widget w) => w is LabeledSlider && w.label == '自适应强度',
-      ),
-      matching: find.byType(Slider),
-    );
-    await scrollTo(tester, adaptiveSlider);
-    await tester.drag(adaptiveSlider, const Offset(160, 0));
-    await settle(tester);
-    final List<String> adaptiveCalls =
-        vm.callsStartingWith('setAdaptiveLevel:');
-    expect(adaptiveCalls, isNotEmpty);
-    final int committed = int.parse(adaptiveCalls.last.split(':').last);
-    expect(committed, isNot(60));
-    expect(
-      find.text(
-        '自适应强度：$committed（0=放进更多环境音，100=更强降噪，'
-        '仅自适应模式有效）',
-      ),
-      findsOneWidget,
-    );
+    final Finder adaptiveHighChip = find.widgetWithText(ModeChip, '自适应·高');
+    await scrollTo(tester, adaptiveHighChip);
+    await tapAndSettle(tester, adaptiveHighChip);
+    expect(vm.calls, contains('setNoise:adaptive'));
+    expect(vm.calls, contains('setAdaptiveLevel:100'));
+    expect(find.text('自适应 · 强度 100'), findsOneWidget);
 
     final Finder convRow = find.widgetWithText(ToggleRow, '对话感知（AirPods 端）');
     await scrollTo(tester, convRow);
@@ -226,11 +229,11 @@ void main() {
       isFalse,
     );
     expect(
-      tester
-          .widget<LabeledSlider>(find.byWidgetPredicate(
-            (Widget w) => w is LabeledSlider && w.label == '自适应强度',
-          ))
-          .enabled,
+      tester.widget<ModeChip>(find.widgetWithText(ModeChip, '关闭')).enabled,
+      isFalse,
+    );
+    expect(
+      tester.widget<GlassNoiseControl>(find.byType(GlassNoiseControl)).enabled,
       isFalse,
     );
     expect(

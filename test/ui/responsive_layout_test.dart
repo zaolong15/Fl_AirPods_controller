@@ -55,6 +55,8 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.text('AirPods Pro'), findsOneWidget);
+    expect(find.byTooltip('个性化与外观'), findsOneWidget);
+    expect(find.byIcon(Icons.palette_outlined), findsWidgets);
   });
 
   testWidgets('wide window switches to the side NavigationRail', (

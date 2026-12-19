@@ -4,6 +4,7 @@ import 'package:podsbridge/core/aap/aap_protocol.dart';
 import 'package:podsbridge/core/media/now_playing.dart';
 import 'package:podsbridge/core/store/pods_state.dart';
 import 'package:podsbridge/ui/glass/liquid_glass.dart';
+import 'package:podsbridge/ui/screens/personalization_screen.dart';
 import 'package:podsbridge/ui/shell/dashboard_shell.dart';
 import 'package:podsbridge/ui/theme/app_theme.dart';
 import 'package:podsbridge/ui/widgets/labeled_slider.dart';
@@ -69,6 +70,74 @@ void main() {
     await tester.tap(applyButton);
     await tester.pumpAndSettle();
     expect(find.text('请输入 6 位十六进制颜色，例如 #2B6EA6'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dashboard exposes visible personalization entries', (
+    WidgetTester tester,
+  ) async {
+    final FakeAppViewModel vm = FakeAppViewModel(initialPods: _connected);
+    await pumpDashboardApp(tester, viewModel: vm);
+    expect(find.byTooltip('个性化与外观'), findsOneWidget);
+    expect(find.text('强调色 · 应用图标 · 主题 · 液态玻璃'), findsOneWidget);
+
+    await tester.tap(find.text('个性化与外观'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PersonalizationScreen), findsOneWidget);
+    expect(find.text('强调色'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reset restores glass settings and reports icon failure', (
+    WidgetTester tester,
+  ) async {
+    final FakeAppViewModel vm = FakeAppViewModel(
+      initialPods: _connected,
+      accentArgb: 0xFFC56A2C,
+      themeMode: ThemeMode.dark,
+      reduceMotion: true,
+      glassRefractionPercent: 40,
+      liveGlassBackdrop: false,
+      appIconVariant: 'glass',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: PersonalizationScreen(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final Finder reset = find.text('恢复默认个性化');
+    await scrollTo(tester, reset);
+    await tapAndSettle(tester, reset);
+    expect(
+        vm.calls,
+        containsAll(<String>[
+          'setAccentArgb:follow',
+          'setThemeMode:system',
+          'setReduceMotion:false',
+          'setGlassRefractionPercent:100',
+          'setLiveGlassBackdrop:true',
+          'setAppIconVariant:default',
+        ]));
+    expect(vm.accentArgb, isNull);
+    expect(vm.themeMode, ThemeMode.system);
+    expect(vm.reduceMotion, isFalse);
+    expect(vm.glassRefractionPercent, 100);
+    expect(vm.liveGlassBackdrop, isTrue);
+    expect(vm.appIconVariant, 'default');
+
+    vm.resetCalls();
+    vm.appIconVariant = 'glass';
+    vm.appIconResult = false;
+    vm.glassRefractionPercent = 30;
+    await tester.pumpAndSettle();
+    await scrollTo(tester, reset);
+    await tapAndSettle(tester, reset);
+    expect(vm.glassRefractionPercent, 100);
+    expect(vm.liveGlassBackdrop, isTrue);
+    expect(vm.appIconVariant, 'glass');
+    expect(find.textContaining('切换应用图标失败'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

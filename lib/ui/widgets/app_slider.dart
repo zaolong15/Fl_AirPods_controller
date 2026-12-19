@@ -220,6 +220,12 @@ class _AppSliderState extends State<AppSlider>
                 uniforms: lensUniforms,
                 borderRadius: lensRadius,
                 forceFallback: !liveLens,
+                geometryKey: (
+                  centerX - lensW / 2,
+                  centerY - lensH / 2,
+                  lensW,
+                  lensH,
+                ),
               ),
             ),
           );
@@ -252,10 +258,11 @@ class _AppSliderState extends State<AppSlider>
                 width: lensW,
                 height: lensH,
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: widget.enabled ? 1 : 0.6,
-                    child: lensWidget,
-                  ),
+                  // Keep the enabled live lens free of Opacity so its
+                  // repaint boundary cannot freeze the shader's uRect.
+                  child: widget.enabled
+                      ? lensWidget
+                      : Opacity(opacity: 0.6, child: lensWidget),
                 ),
               ),
               Positioned.fill(

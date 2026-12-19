@@ -214,6 +214,7 @@ class LiquidGlass extends StatelessWidget {
     this.useBackdrop = true,
     this.pressSwell = false,
     this.uniformsOverride,
+    this.geometryKey,
   });
 
   final double designHeight;
@@ -247,6 +248,11 @@ class LiquidGlass extends StatelessWidget {
   /// Optional uniform transform for specialised lenses (slider / switch).
   final GlassUniforms Function(GlassUniforms base, double logicalUnit)?
       uniformsOverride;
+
+  /// Optional value that changes whenever the surface moves or resizes even
+  /// if its [GlassUniforms] stay identical (moving slider/switch lenses).
+  /// Forces a repaint so the pass-space `uRect` is refreshed.
+  final Object? geometryKey;
 
   GlassUniforms _resolve(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -345,6 +351,7 @@ class LiquidGlass extends StatelessWidget {
       uniforms: uniforms,
       borderRadius: style.borderRadius,
       forceFallback: forceFallback || !useBackdrop,
+      geometryKey: geometryKey,
       child: padding == EdgeInsets.zero
           ? child
           : Padding(padding: padding, child: child),
@@ -375,11 +382,13 @@ class LiquidGlassBackdrop extends StatefulWidget {
     required this.borderRadius,
     this.child,
     this.forceFallback = false,
+    this.geometryKey,
   });
 
   final GlassUniforms uniforms;
   final double borderRadius;
   final Widget? child;
+  final Object? geometryKey;
 
   /// Always use the painted fallback (e.g. disabled controls wrapped in
   /// [Opacity], which would put the backdrop in a different pass).
@@ -467,6 +476,7 @@ class _LiquidGlassBackdropState extends State<LiquidGlassBackdrop> {
           key: _filterKey,
           uniforms: widget.uniforms,
           devicePixelRatio: dpr,
+          geometryKey: widget.geometryKey,
           child: const SizedBox.expand(),
         ),
       );

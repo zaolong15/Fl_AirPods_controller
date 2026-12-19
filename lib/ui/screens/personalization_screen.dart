@@ -132,12 +132,20 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     );
   }
 
-  void _resetAll() {
+  Future<void> _resetAll() async {
     unawaited(widget.viewModel.setAccentArgb(null));
     unawaited(widget.viewModel.setThemeMode(ThemeMode.system));
     unawaited(widget.viewModel.setReduceMotion(false));
-    unawaited(widget.viewModel.setAppIconVariant('default'));
+    unawaited(widget.viewModel.setGlassRefractionPercent(100));
+    unawaited(widget.viewModel.setLiveGlassBackdrop(true));
     _hexController.clear();
+    final bool iconOk = await widget.viewModel.setAppIconVariant('default');
+    if (!mounted || iconOk) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('已恢复其他个性化设置，但切换应用图标失败，请稍后重试')),
+    );
   }
 
   @override

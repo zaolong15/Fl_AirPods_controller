@@ -36,6 +36,7 @@
 | `mediaMetadata` | `{title: String, artist: String, durationMs: int, source: String, artPngBytes: List<int>?, seedArgb: int?, sessionToken: int}` | 元数据/封面；无封面时仍发送，`artPngBytes` 与 `seedArgb` 为 `null` |
 | `mediaState` | `{playing: bool, positionMs: int, updatedAtMs: int, speed: double}` | 播放状态（`positionMs>=0`，`speed>0` 否则 1.0） |
 | `mediaCleared` | `{}` | 会话销毁 / 无活动会话 / 监听断开或销毁 / 无可用控制器 |
+| `audioQuality` | 同 `audioGetAudioQuality` 返回 map | A2DP 编码配置广播 / 音频输出设备变化 / 初始编码查询成功时推送；Dart 收到后重新查询并刷新音质卡片 |
 | `shizukuState` | `{state: "NO_SERVICE"\|"NOT_GRANTED"\|"READY", label: String}` | Shizuku 状态或 binder alive/dead |
 | `callState` | `{ringing: bool}` | Telephony 来电状态变化 |
 | `notificationAction` | `{modeCode: int}` | 通知按钮点击（1..4，对应 OFF/ANC/TRANSPARENCY/ADAPTIVE；通知只生成 2/3/4） |
@@ -177,6 +178,7 @@
 | `audioGetMusicVolume` | `{}` | `int`（`STREAM_MUSIC` 当前音量档位） |
 | `audioGetMusicVolumeMax` | `{}` | `int`（`STREAM_MUSIC` 最大档位，读取失败回退 15） |
 | `audioGetMusicVolumeInfo` | `{}` | `{ok: bool, volume: int, min: int, max: int, fixed: bool}`（`STREAM_MUSIC` 当前/最小/最大档位与固定音量，失败 `ok=false`） |
+| `audioGetAudioQuality` | `{}` | `{ok: bool, codec?: String, sampleRateHz?: int, bitsPerSample?: int, channelCount?: int, outputType?: String, outputName?: String, source?: "bluetooth_codec", reason?: String}`（缺省字段不出现；失败 `ok=false` + `reason`） |
 | `setAppIcon` | `{variant: "default"\|"glass"\|"wave"\|"pods"}` | `bool`（切换 launcher activity-alias 启用状态） |
 | `audioSetMusicVolume` | `{volume: int}` | `null`（clamp 到 min..max，同 legacy 语义的安全兜底） |
 | `callAccept` | `{}` | `bool` |
@@ -184,6 +186,7 @@
 | `telephonyStart` | `{}` | `bool`（是否已注册/可用） |
 | `telephonyStop` | `{}` | `bool` |
 
+- `audioGetAudioQuality`：由 `AudioQualityController` 提供最佳努力快照。输出路由来自 `AudioManager.getAudioDevicesForAttributes`（API 33+，媒体属性）或 `getDevices(GET_DEVICES_OUTPUTS)` 推断（API 29–32，不保证是活动路由）；`outputType` 取 `bluetooth_a2dp`/`bluetooth_sco`/`bluetooth_le`/`wired`/`usb`/`speaker`/`unknown`，`outputName` 优先 `AudioDeviceInfo.productName`，仅在地址匹配时回退 `Prefs` 的 `name`。蓝牙编码参数（`codec` = SBC/AAC/aptX/aptX HD/LDAC/LC3/Opus，`sampleRateHz`，`bitsPerSample`，`channelCount`）仅来自 A2DP 编码配置：主路径动态注册 `android.bluetooth.a2dp.profile.action.CODEC_CONFIG_CHANGED`（API 33+ `RECEIVER_EXPORTED`，extra `android.bluetooth.extra.CODEC_STATUS`），冷启动时做一次限频（4s 冷却、1.5s 超时）的 `BluetoothA2dp.getCodecStatus` 反射查询（Android 16/17 或隐藏 API 受限时静默失败）。掩码多 bit/非法时不猜测；普通 App 无法读取实时码率或 LE Audio 编码详情，因此不返回 `bitrateKbps`；`source` 仅在读到编码字段时为 `"bluetooth_codec"`。失败/缺失时保留路由并用 `reason` 解释（缺蓝牙权限、LE Audio 限制、未取得 A2DP 编码状态等）。
 - `mediaToggle`：当前控制器播放中 → `pause()`，否则 `play()`；无控制器时忽略；异常吞掉。`mediaNext/Prev` 同理。
 - `audioDispatchMediaKey`：`keyCode` 优先于 `key`；未知/无效返回 `false`；成功派发 `ACTION_DOWN` 后 `ACTION_UP`；失败日志 `媒体键派发失败: ...`。
 - 通话：`callAccept`/`callEnd` 先检查 `ANSWER_PHONE_CALLS`，缺权限或异常日志 `通话操作失败: ...` 并返回 `false`；`TelecomManager.acceptRingingCall()` / `endCall()`（`endCall` 为 legacy 兼容调用，API 31+ 已废弃但仍可用）。
@@ -336,6 +339,7 @@ android/app/src/main/kotlin/app/podsbridge/
   platform/LinkController.kt          链路重试、诊断、事件转发
   platform/ShizukuController.kt       权限请求/静默授权/加固/监听
   platform/AudioController.kt         媒体键/音量/通话/Telephony
+  platform/AudioQualityController.kt  输出路由 + A2DP 编码快照（音质卡片）
   platform/BleController.kt           BLE 扫描
   platform/PodsNotificationManager.kt 常驻通知构建
   service/PodsNativeService.kt        前台服务 / 待命 / 通知动作
@@ -363,3 +367,4 @@ android/app/src/main/kotlin/app/podsbridge/
 14. **`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`**：新增普通权限以支持系统忽略优化弹窗；若未来上架 Google Play 需评估政策或改为仅跳转设置列表。
 15. **HyperOS 自启动组件名**：不同 HyperOS 版本可能变更；已加多候选 + 回退，但无法在本机验证实际落地页。
 16. **音效链生命周期**：`EffectsController` 接收器与已挂载会话链是进程级状态，引擎 detach 不自动释放（避免 Activity 重建/后台服务期间效果中断）；会话 CLOSE 广播会释放对应链，进程死亡自然释放。Dart 关闭音效应 `fxApply(enabled=false)`；如需彻底释放可等待播放器关闭音频会话。
+17. **音频音质**：普通 App 只能可靠读取当前输出路由；A2DP 编码参数依赖系统 `CODEC_CONFIG_CHANGED` 广播或隐藏的 `getCodecStatus` 反射查询（Android 16/17 可能被 CDM/特权策略拦截，冷启动已连接时可能只显示路由）。实时码率、AAC/SBC 实际码率与 LE Audio 编码详情不向普通 App 开放，因此不返回 `bitrateKbps`；HyperOS 上广播送达与字段值需真机验证，失败时 Dart 显示“音质未检测”+ `reason`。
