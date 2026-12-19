@@ -54,7 +54,6 @@ object EffectsController {
 
     fun init(ctx: Context) {
         val app = ctx.applicationContext
-        appContext = app
         if (receiverRegistered) return
         val f = IntentFilter().apply {
             addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
