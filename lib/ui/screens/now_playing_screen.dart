@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/format/java_format.dart';
 import '../../core/media/now_playing.dart';
 import '../app_view_model.dart';
+import '../glass/liquid_glass.dart';
 import '../theme/app_theme.dart';
 import '../widgets/artwork_box.dart';
 import '../widgets/progress_ring.dart';
@@ -258,17 +259,24 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         ),
         Semantics(
           label: 'AirPods',
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colors.block,
-              shape: BoxShape.circle,
+          child: LiquidGlass(
+            designHeight: 44,
+            style: _glassCircleStyle(
+              context,
+              size: 44,
+              tint: colors.block,
+              tintOpacity: 0.48,
+              frost: 0.28,
             ),
-            child: Icon(
-              Icons.headphones_rounded,
-              size: 22,
-              color: scheme.onSurface,
+            useBackdrop: false,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                Icons.headphones_rounded,
+                size: 22,
+                color: scheme.onSurface,
+              ),
             ),
           ),
         ),
@@ -319,6 +327,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 foreground: scheme.onPrimary,
                 disabledBackground: colors.block,
                 disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
+                tinted: true,
+                liveBackdrop: true,
               ),
             ),
             _CircleIconButton(
@@ -339,6 +349,28 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   }
 }
 
+LiquidGlassStyle _glassCircleStyle(
+  BuildContext context, {
+  required double size,
+  required Color tint,
+  required double tintOpacity,
+  required double frost,
+  double refraction = 1,
+  double rimIntensity = 0.6,
+  List<BoxShadow> shadow = const <BoxShadow>[],
+}) {
+  return LiquidGlassStyle(
+    material: LiquidGlassMaterial.clear,
+    tint: tint,
+    tintOpacity: tintOpacity,
+    frostOverride: frost,
+    borderRadius: size / 2,
+    refraction: refraction,
+    rimIntensity: rimIntensity,
+    shadow: shadow,
+  );
+}
+
 class _CircleIconButton extends StatelessWidget {
   const _CircleIconButton({
     required this.icon,
@@ -350,6 +382,8 @@ class _CircleIconButton extends StatelessWidget {
     required this.foreground,
     required this.disabledBackground,
     required this.disabledForeground,
+    this.tinted = false,
+    this.liveBackdrop = false,
   });
 
   final IconData icon;
@@ -361,24 +395,98 @@ class _CircleIconButton extends StatelessWidget {
   final Color foreground;
   final Color disabledBackground;
   final Color disabledForeground;
+  final bool tinted;
+  final bool liveBackdrop;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      icon: Icon(icon),
-      iconSize: iconSize,
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        shape: const CircleBorder(),
-        fixedSize: Size.square(size),
-        minimumSize: Size.square(size),
-        backgroundColor: background,
-        foregroundColor: foreground,
-        disabledBackgroundColor: disabledBackground,
-        disabledForegroundColor: disabledForeground,
-      ),
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool dark = theme.brightness == Brightness.dark;
+    final bool enabled = onPressed != null;
+    final Color tintColor = enabled ? background : disabledBackground;
+    final LiquidGlassStyle style;
+    if (!enabled) {
+      style = _glassCircleStyle(
+        context,
+        size: size,
+        tint: tintColor,
+        tintOpacity: dark ? 0.28 : 0.38,
+        frost: 0.42,
+        refraction: 0.42,
+        rimIntensity: 0.34,
+      );
+    } else if (tinted) {
+      style = LiquidGlassStyle.tinted(
+        background,
+        borderRadius: size / 2,
+        tintOpacity: 0.80,
+        frost: 0.14,
+        refraction: 1.12,
+        rimIntensity: 0.68,
+        shadow: <BoxShadow>[
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: dark ? 0.34 : 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.30 : 0.14),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      );
+    } else {
+      style = LiquidGlassStyle(
+        material: LiquidGlassMaterial.clear,
+        tint: background,
+        tintOpacity: dark ? 0.34 : 0.48,
+        frostOverride: dark ? 0.24 : 0.28,
+        borderRadius: size / 2,
+        refraction: 1.0,
+        rimIntensity: 0.6,
+        shadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.30 : 0.12),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      );
+    }
+    return GlassPressRegion(
+      enabled: enabled,
+      builder: (BuildContext context, GlassPressValues values, Widget? _) {
+        return LiquidGlass(
+          designHeight: size,
+          style: style,
+          press: values.press,
+          glow: values.glow,
+          lensOn: enabled ? 1 : 0.58,
+          forceFallback: !enabled,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: IconButton(
+              onPressed: onPressed,
+              tooltip: tooltip,
+              icon: Icon(icon),
+              iconSize: iconSize,
+              padding: EdgeInsets.zero,
+              style: IconButton.styleFrom(
+                shape: const CircleBorder(),
+                fixedSize: Size.square(size),
+                minimumSize: Size.square(size),
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent,
+                foregroundColor: foreground,
+                disabledForegroundColor: disabledForeground,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

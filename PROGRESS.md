@@ -153,3 +153,31 @@
 1. 将本地最新改动同步到 GitHub（网页补丁目录 `D:\Games\deepseek\PodsBridge_web_upload`，同步脚本更新于提交后）。
 2. 触发 CI：处理 `flutter build apk --debug` 可能暴露的 Android Kotlin/Kotlin DSL 编译问题；之后继续修复至三 job 全绿并导出 APK artifact。
 3. 真机验证清单：权限授予、L2CAP 连接（Shizuku/反射回退）、噪音/自适应/耳机 EQ、媒体卡片与封面取色、BLE 兜底、待命/开机、通知与磁贴、HyperOS 自启动/省电白名单、手势与来电接听。
+
+## UI 液态玻璃复刻（参考 bilalgursen/liquid-glass，2026-12-19）
+
+- 参考：GitHub `bilalgursen/liquid-glass`（MIT）的 `controls/glass/runtime.ts`（FRAGMENT 着色器）、`controls/glass/physics.ts`（弹簧/`pressedLens`/光学参数）、`RangeSlider.tsx`、`Switch.tsx`、`engine.ts`（SPRINGS/GLOW/LIGHT）与 `glass-tabs.tsx`（travel 透镜）。调研参考 clone 在仓库外 `D:\Games\deepseek\liquid-glass-ref`。
+- 新增 `shaders/liquid_glass.frag`（Flutter runtime shader，`pubspec.yaml` 注册到 `flutter.shaders`）：
+  - 真实 backdrop 折射：圆角矩形/胶囊 SDF + bevel 高度场（`sqrt(1-(1-t^0.7142857)^2)`）+ 有限差分法线；向内的 `refr = -sdfDir * refract * pow(edge,1.6)`；R/G/B 色散偏移（`±0.35*disp`）；顶部反射、frosted 混合、内阴影、rim/fresnel、caustic、LIGHT 指针白光、GLOW 亮度闪、tint 与 press 形变缩放（`uShapeScale`）。
+  - Impeller 语义适配：`ImageFilter.shader` 下 `uSize`/`FlutterFragCoord()` 为整个父 pass 物理像素空间，改由 `RenderLiquidGlassFilter` 在 `paint()` 通过 `getTransformTo(null) * dpr` 计算控件 rect 写入 `uRect`；每次 uniform/rect 变化创建新 `FragmentShader` + `ImageFilter`（native filter 快照 uniform 且按 shader 身份判等），旧 shader 在帧后 `dispose`；`ClipRect` 限定 `BackdropFilterLayer` 覆盖范围；backdrop 采样为最近邻，shader 内手写 4-tap 双线性；输出预乘 alpha，形状外保留原始 backdrop。
+  - 全部 uniform 为标量/vec2/vec4 且无未使用项（SkSL/Vulkan 布局安全），索引集中在 `GlassUniformIndex`。
+- 新增 `lib/ui/glass/`：
+  - `glass_physics.dart`：`GlassSpring` 闭式阻尼弹簧、`GlassSprings`、`GlassOptics`、`pressedLens`（与参考 physics.ts 公式/默认值逐项一致）。
+  - `glass_shader.dart`：`GlassShaders` 加载/能力探测、`GlassUniformIndex`、`GlassUniforms.apply`。
+  - `render_liquid_glass.dart`：`RenderLiquidGlassFilter`（推送 `BackdropFilterLayer`）与 `LiquidGlassFilter`。
+  - `liquid_glass.dart`：`LiquidGlassStyle`（clear/frosted/tinted、阴影、圆角）、`LiquidGlass`、`LiquidGlassBackdrop`（Impeller shader / 非 Impeller 与测试走手绘玻璃回退；`Scrollable` 监听滚动重绘；`LiquidGlassScope` 页面切换期间禁用折射）、`GlassPressRegion`（press/glow 双弹簧 + reduced-motion 瞬切）、`LiquidGlassButton`。
+  - `glass_switch.dart`：`GlassSwitch`（移植 Switch.tsx：137×60 轨道、81×51 knob、travel 47、lensScale 1.55、refraction 26；knob 穿越时膨胀为 clear 玻璃透镜，静止为 frosted pill）。
+- 应用集成：
+  - 底部 dock（`dashboard_shell.dart`）：`Scaffold.extendBody` + 透明背景 + `_AmbientBackdrop`（seed 环境柔光供玻璃折射）；浮动胶囊为 live 玻璃面板 + 弹簧滑动/行进膨胀（+10% 宽 / +14% 高）的玻璃透镜，保留 `NavigationBar` 类型与透明 indicator；侧边 `NavigationRail` 外包玻璃面板；页面切换改为纯 Slide 并套 `LiquidGlassScope(enabled: !_switching)`，避免 opacity/transform 层破坏 backdrop pass；滚动底部预留 112dp 避开 dock。
+  - `ModeChip`：ChoiceChip 保持类型/语义/禁用契约，外包玻璃胶囊（局部 `Theme(canvasColor: transparent)` 去掉 RawChip 默认不透明 Material，`NoSplash`）；选中态 primary 玻璃渐变 + 240ms 过渡；噪声控制卡加 seed 渐变底板，仅噪声选中 chip 使用 live backdrop 折射（`liveBackdrop: true`），其余 chips 为 painted 玻璃。
+  - `AppSlider`：保留 Material `Slider` 交互/类型；自绘玻璃轨道 + 参考 RangeSlider 的 frosted pill thumb / 按压展开 clear 透镜（`pressedLens` 245×120 ↔ 132×68 设计单位，按压弹簧）；仅按下/拖动期间创建 backdrop 折射，静止走回退绘制；`LabeledSlider` 与所有现有滑块自动获得新外观。
+  - `ToggleRow`：改为整行 `InkWell` + `GlassSwitch`（保留整行可点/禁用/语义），knob 穿越时 live 折射，静止 painted。
+  - 按钮：Hero 圆形连接按钮（tinted primary 玻璃 + GLOW/形变）、Hero「断开/响铃定位」pill 按钮（painted 玻璃）、NowPlaying 圆形按钮（保留 `IconButton` 类型；播放键 live 折射，其余 painted）、顶部 AirPods 徽标玻璃。
+  - `main.dart` 启动时 `await GlassShaders.ensureLoaded()`（不支持时快速 no-op/回退）。
+- 校验/测试：
+  - 新增 `test/ui/glass_physics_test.dart`（9）、`glass_shader_math_test.dart`（4，Skia 下用 `Paint.shader` + `runAsync` 逐像素验证 pass-space rect 裁剪/背景保持、tint、shapeScale、色散开关、折射与 LIGHT 提亮）、`glass_shader_asset_test.dart`（2）、`liquid_glass_widgets_test.dart`（10：按压弹簧收敛/reduced-motion/Scope/AppSlider 契约/ToggleRow/ModeChip/dock 切换）。
+  - 本地验证：`flutter analyze` 无问题；`flutter test` **202 个测试全部通过**；strict diff 1025/1025；`dart format` 0 changed；`impellerc` Android 目标（gles/gles3/vulkan + sksl）编译 `shaders/liquid_glass.frag` 通过；用临时 golden 截图核对了 390×844 浅/深色、1200×800 宽屏、NowPlaying 与按压滑块的 painted 回退外观（临时测试已删除）。
+- 未验证/已知限制（如实记录）：
+  - Android 真机 Impeller 下 `BackdropFilter + ImageFilter.shader` 的运行时组合、pass-space `uRect`/DPR/滚动对齐、首帧与拖动性能尚未真机/CI APK 验证（本机无 Android SDK）；flutter test 的 Skia 软件渲染永远走 painted 回退，shader 数学仅通过 Skia `Paint.shader` 像素测试与 impellerc 编译验证。
+  - live backdrop 数量控制：手机控制页同时为 dock 面板 + dock 透镜 + Hero 按钮 + 选中噪声 chip（4 个），宽屏为 rail + Hero + 选中噪声 chip（3 个）；如真机出现掉帧，可将 dock 面板/Hero 改为 `useBackdrop: false` 或启用回退。
+  - 未移植参考库的 DOM 快照镜像/邻接玻璃反射、融合/水滴 budding/cohesion、mipmap 模糊（改为无模糊/双线性采样）、普通菜单/对话框/日期滚轮等其余组件；本次覆盖所需控件（dock tabs、chips、slider、switch、按钮）的核心折射与物理。

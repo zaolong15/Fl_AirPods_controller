@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../glass/liquid_glass.dart';
 
 /// Selectable pill used for noise modes, long-press actions,
 /// hearing-protection levels and effect presets.
 ///
-/// Styled after FlClash's compact choice chips: the chosen option is a solid
-/// primary pill with on-primary text; others sit on the neutral block fill with
-/// no border.
+/// A liquid glass pill: unselected chips are frosted neutral glass, the
+/// selected chip is tinted with the seeded primary and swells / glows under a
+/// press. The Material [ChoiceChip] inside stays transparent and owns the tap,
+/// semantics and the `onSelected == null` disabled contract.
 class ModeChip extends StatelessWidget {
   const ModeChip({
     super.key,
@@ -15,23 +16,31 @@ class ModeChip extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.enabled = true,
+    this.liveBackdrop = false,
   });
+
+  static const double _height = 36;
 
   final String label;
   final bool selected;
   final VoidCallback? onSelected;
   final bool enabled;
 
+  /// Whether the selected, enabled chip may refract the live backdrop. Only
+  /// use this for the few chips that should pay for a backdrop pass (e.g. the
+  /// noise-mode selector); other chips stay painted glass.
+  final bool liveBackdrop;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final AppColors colors = AppTheme.colorsOf(context);
+    final bool dark = theme.brightness == Brightness.dark;
     final bool interactive = enabled && onSelected != null;
     final Color foreground = interactive
         ? (selected ? scheme.onPrimary : scheme.onSurface)
         : scheme.onSurface.withValues(alpha: 0.38);
-    return ChoiceChip(
+    final Widget choice = ChoiceChip(
       selected: selected,
       onSelected: interactive
           ? (bool _) {
@@ -45,16 +54,78 @@ class ModeChip extends StatelessWidget {
         fontWeight: FontWeight.w600,
         color: foreground,
       ),
-      selectedColor: scheme.primary,
-      backgroundColor: colors.block,
-      disabledColor: colors.block.withValues(alpha: 0.5),
+      selectedColor: Colors.transparent,
+      backgroundColor: Colors.transparent,
+      disabledColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
       elevation: 0,
       pressElevation: 0,
       side: BorderSide.none,
       shape: const StadiumBorder(),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
+    );
+    // RawChip's Material defaults to Theme.canvasColor when its own color is
+    // null, which would paint an opaque sheet over the glass. A local theme
+    // with a transparent canvas keeps the Material surface see-through while
+    // preserving the ChoiceChip widget contract (type, selection, semantics).
+    final Widget chip = Theme(
+      data: theme.copyWith(
+        canvasColor: Colors.transparent,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
+      ),
+      child: choice,
+    );
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: selected ? 1 : 0),
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double t, Widget? _) {
+        final double frost = interactive ? (0.28 - 0.12 * t) : 0.42;
+        final LiquidGlassStyle style = LiquidGlassStyle(
+          material: LiquidGlassMaterial.clear,
+          tint: scheme.primary,
+          tintOpacity: (enabled ? 0.82 : 0.32) * t,
+          frostOverride: frost,
+          borderRadius: 999,
+          refraction: interactive ? 0.92 : 0.55,
+          rimIntensity: interactive ? 0.55 : 0.35,
+          shadow: t > 0.02
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: (dark ? 0.30 : 0.10) * t,
+                    ),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const <BoxShadow>[],
+        );
+        return GlassPressRegion(
+          enabled: interactive,
+          builder: (
+            BuildContext context,
+            GlassPressValues values,
+            Widget? _,
+          ) {
+            return LiquidGlass(
+              designHeight: _height,
+              style: style,
+              press: values.press,
+              glow: values.glow,
+              lensOn: interactive ? 1 : 0.62,
+              useBackdrop: liveBackdrop && selected && interactive,
+              pressSwell: true,
+              child: SizedBox(height: _height, child: chip),
+            );
+          },
+        );
+      },
     );
   }
 }

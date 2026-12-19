@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../core/store/pods_state.dart';
 import '../app_view_model.dart';
+import '../glass/glass_physics.dart';
+import '../glass/liquid_glass.dart';
 import '../screens/control_tab.dart';
 import '../screens/diagnostics_tab.dart';
 import '../screens/effects_tab.dart';
@@ -34,6 +39,8 @@ class _DashboardShellState extends State<DashboardShell> {
 
   int _index = 0;
   bool _playerOpen = false;
+  bool _switching = false;
+  Timer? _switchTimer;
 
   @override
   void initState() {
@@ -48,6 +55,12 @@ class _DashboardShellState extends State<DashboardShell> {
       _playerOpen = false;
       widget.viewModel?.initialize();
     }
+  }
+
+  @override
+  void dispose() {
+    _switchTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -93,21 +106,20 @@ class _DashboardShellState extends State<DashboardShell> {
       2 => HeadTab(viewModel: vm),
       _ => DiagnosticsTab(viewModel: vm),
     };
+    // Slide-only transition: an opacity/fade layer would wrap the page in a
+    // save layer, changing the pass origin for the backdrop refraction shader.
     final Widget animatedPage = AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
       reverseDuration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (Widget child, Animation<double> animation) {
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.015),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.015),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
         );
       },
       child: KeyedSubtree(key: ValueKey<int>(_index), child: page),
@@ -125,117 +137,229 @@ class _DashboardShellState extends State<DashboardShell> {
         ),
         const SizedBox(height: 12),
       ],
-      animatedPage,
+      LiquidGlassScope(enabled: !_switching, child: animatedPage),
     ];
 
-    return Scaffold(
-      backgroundColor: colors.page,
-      appBar: AppBar(
-        backgroundColor: colors.page,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleSpacing: 18,
-        title: Text('PodsBridge', style: theme.textTheme.titleLarge),
-        actions: <Widget>[
-          _StatusPill(ui: ui),
-          const SizedBox(width: 10),
-          Tooltip(
-            message: '主题色跟随专辑封面',
-            child: Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.block,
-                shape: BoxShape.circle,
-              ),
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: vm.themeSeed,
-                  shape: BoxShape.circle,
-                ),
-              ),
+    final bool dark = theme.brightness == Brightness.dark;
+    final double systemBottom = MediaQuery.paddingOf(context).bottom;
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: IgnorePointer(
+            child: _AmbientBackdrop(
+              scheme: scheme,
+              colors: colors,
+              dark: dark,
             ),
           ),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: wide
-            ? Row(
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 0, 12),
-                    child: DecoratedBox(
-                      decoration: AppTheme.cardDecoration(
-                        context,
-                        radius: 28,
-                        floating: true,
-                      ),
-                      child: SizedBox(
-                        width: 86,
-                        child: _SideRail(
-                          selectedIndex: _index,
-                          onSelect: _selectTab,
-                          scheme: scheme,
-                          colors: colors,
-                        ),
-                      ),
+        ),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBody: !wide,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: false,
+            titleSpacing: 18,
+            title: Text('PodsBridge', style: theme.textTheme.titleLarge),
+            actions: <Widget>[
+              _StatusPill(ui: ui),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: '主题色跟随专辑封面',
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.block,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: vm.themeSeed,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: PageStorageKey<String>('tab-$_index'),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 860),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: content,
+                ),
+              ),
+              const SizedBox(width: 16),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: wide
+                ? Row(
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 0, 12),
+                        child: LiquidGlass(
+                          designHeight: 64,
+                          style: LiquidGlassStyle(
+                            material: LiquidGlassMaterial.clear,
+                            tint: colors.card,
+                            tintOpacity: theme.brightness == Brightness.dark
+                                ? 0.44
+                                : 0.56,
+                            frostOverride: theme.brightness == Brightness.dark
+                                ? 0.34
+                                : 0.42,
+                            borderRadius: 28,
+                            refraction: 0.72,
+                            rimIntensity: 0.52,
+                            shadow: colors.cardShadow,
+                          ),
+                          child: SizedBox(
+                            width: 86,
+                            child: _SideRail(
+                              selectedIndex: _index,
+                              onSelect: _selectTab,
+                              scheme: scheme,
+                              colors: colors,
+                            ),
                           ),
                         ),
                       ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: PageStorageKey<String>('tab-$_index'),
+                          padding:
+                              EdgeInsets.fromLTRB(20, 8, 20, 28 + systemBottom),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 860),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: content,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : SingleChildScrollView(
+                    key: PageStorageKey<String>('tab-$_index'),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 112 + systemBottom),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: content,
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              )
-            : SingleChildScrollView(
-                key: PageStorageKey<String>('tab-$_index'),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: content,
-                    ),
-                  ),
+          ),
+          bottomNavigationBar: wide
+              ? null
+              : _FloatingDock(
+                  selectedIndex: _index,
+                  onSelect: _selectTab,
+                  scheme: scheme,
+                  colors: colors,
                 ),
-              ),
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : _FloatingDock(
-              selectedIndex: _index,
-              onSelect: _selectTab,
-              scheme: scheme,
-              colors: colors,
-            ),
+        ),
+      ],
     );
   }
 
   void _selectTab(int value) {
     if (value != _index) {
+      _switchTimer?.cancel();
       setState(() {
         _index = value;
+        _switching = true;
+      });
+      _switchTimer = Timer(const Duration(milliseconds: 240), () {
+        if (mounted) {
+          setState(() {
+            _switching = false;
+          });
+        }
       });
     }
+  }
+}
+
+/// Soft seeded ambient light behind the page so clear glass surfaces have
+/// colour to bend (kept subtle to preserve the near-neutral FlClash tones).
+class _AmbientBackdrop extends StatelessWidget {
+  const _AmbientBackdrop({
+    required this.scheme,
+    required this.colors,
+    required this.dark,
+  });
+
+  final ColorScheme scheme;
+  final AppColors colors;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(color: colors.page),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Positioned(
+            top: -150,
+            right: -110,
+            child: _AmbientOrb(
+              size: 380,
+              color: scheme.primary.withValues(alpha: dark ? 0.22 : 0.16),
+            ),
+          ),
+          Positioned(
+            bottom: -170,
+            left: -130,
+            child: _AmbientOrb(
+              size: 400,
+              color: scheme.secondaryContainer.withValues(
+                alpha: dark ? 0.30 : 0.52,
+              ),
+            ),
+          ),
+          Positioned(
+            top: 230,
+            left: -170,
+            child: _AmbientOrb(
+              size: 320,
+              color: scheme.tertiary.withValues(alpha: dark ? 0.14 : 0.10),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AmbientOrb extends StatelessWidget {
+  const _AmbientOrb({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: <Color>[color, color.withValues(alpha: 0)],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -262,7 +386,7 @@ const List<NavigationDestination> _destinations = <NavigationDestination>[
   ),
 ];
 
-class _FloatingDock extends StatelessWidget {
+class _FloatingDock extends StatefulWidget {
   const _FloatingDock({
     required this.selectedIndex,
     required this.onSelect,
@@ -276,57 +400,196 @@ class _FloatingDock extends StatelessWidget {
   final AppColors colors;
 
   @override
+  State<_FloatingDock> createState() => _FloatingDockState();
+}
+
+class _FloatingDockState extends State<_FloatingDock>
+    with SingleTickerProviderStateMixin {
+  static const double _height = 64;
+  static const double _lensHeight = 52;
+
+  late final Ticker _ticker;
+  final GlassSpring _slide = GlassSpring();
+  Duration _lastElapsed = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick);
+    _slide.reset(widget.selectedIndex.toDouble());
+  }
+
+  @override
+  void didUpdateWidget(covariant _FloatingDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _startTicker();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _startTicker() {
+    if (_ticker.isActive) return;
+    _lastElapsed = Duration.zero;
+    _ticker.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    final double rawDt = (elapsed - _lastElapsed).inMicroseconds / 1e6;
+    _lastElapsed = elapsed;
+    final double dt =
+        rawDt <= 0 ? 1 / 60 : rawDt.clamp(1 / 240, 1 / 30).toDouble();
+    final bool moving;
+    final double target = widget.selectedIndex.toDouble();
+    if (mounted && MediaQuery.disableAnimationsOf(context)) {
+      _slide.reset(target);
+      moving = false;
+    } else {
+      moving = _slide.step(
+        target,
+        GlassSprings.slideOmega,
+        GlassSprings.slideZeta,
+        dt,
+      );
+    }
+    if (mounted) setState(() {});
+    if (!moving) _ticker.stop();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = widget.scheme;
+    final AppColors colors = widget.colors;
     final bool dark = theme.brightness == Brightness.dark;
-    final Color fill = dark ? colors.block : colors.card;
-    final Color indicator = dark ? colors.inset : colors.block;
+    final LiquidGlassStyle panelStyle = LiquidGlassStyle(
+      material: LiquidGlassMaterial.clear,
+      tint: colors.card,
+      tintOpacity: dark ? 0.34 : 0.46,
+      frostOverride: dark ? 0.30 : 0.38,
+      borderRadius: 32,
+      refraction: 0.95,
+      rimIntensity: 0.56,
+      shadow: colors.floatShadow,
+    );
+    final LiquidGlassStyle lensStyle = LiquidGlassStyle(
+      material: LiquidGlassMaterial.clear,
+      tint: dark ? const Color(0xFF4A4C52) : Colors.white,
+      tintOpacity: dark ? 0.50 : 0.58,
+      frostOverride: dark ? 0.18 : 0.20,
+      borderRadius: _lensHeight / 2,
+      refraction: 1.15,
+      rimIntensity: 0.66,
+      shadow: <BoxShadow>[
+        BoxShadow(
+          color: Colors.black.withValues(alpha: dark ? 0.38 : 0.15),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: colors.floatShadow,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: NavigationBarTheme(
-            data: NavigationBarThemeData(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              indicatorColor: indicator,
-              labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>(
-                (Set<WidgetState> states) {
-                  final bool selected = states.contains(WidgetState.selected);
-                  return theme.textTheme.labelMedium?.copyWith(
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  );
-                },
-              ),
-              iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>(
-                (Set<WidgetState> states) {
-                  final bool selected = states.contains(WidgetState.selected);
-                  return IconThemeData(
-                    size: 22,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                  );
-                },
-              ),
-            ),
-            child: NavigationBar(
-              backgroundColor: Colors.transparent,
-              indicatorColor: indicator,
-              elevation: 0,
-              height: 64,
-              selectedIndex: selectedIndex,
-              onDestinationSelected: onSelect,
-              destinations: _destinations,
-            ),
-          ),
+      child: SizedBox(
+        height: _height,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double tabWidth = constraints.maxWidth / _destinations.length;
+            final double baseLensWidth = (tabWidth - 12).clamp(44.0, 110.0);
+            final double position = _slide.x.clamp(
+              0.0,
+              (_destinations.length - 1).toDouble(),
+            );
+            // Reference GlassTabs: the lens swells while it travels and
+            // settles to its resting pill shape on arrival.
+            final double travel = (position - widget.selectedIndex.toDouble())
+                .abs()
+                .clamp(0.0, 1.0);
+            final double lensWidth = baseLensWidth * (1 + 0.10 * travel);
+            final double lensHeight = _lensHeight * (1 + 0.14 * travel);
+            final double lensLeft =
+                position * tabWidth + (tabWidth - lensWidth) / 2;
+            final double lensTop = (_height - lensHeight) / 2;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                Positioned.fill(
+                  child: LiquidGlass(
+                    designHeight: _height,
+                    style: panelStyle,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                Positioned(
+                  left: lensLeft,
+                  top: lensTop,
+                  width: lensWidth,
+                  height: lensHeight,
+                  child: IgnorePointer(
+                    child: LiquidGlass(
+                      designHeight: lensHeight,
+                      style: lensStyle,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: NavigationBarTheme(
+                    data: NavigationBarThemeData(
+                      backgroundColor: Colors.transparent,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 0,
+                      indicatorColor: Colors.transparent,
+                      labelTextStyle:
+                          WidgetStateProperty.resolveWith<TextStyle?>((
+                        Set<WidgetState> states,
+                      ) {
+                        final bool selected = states.contains(
+                          WidgetState.selected,
+                        );
+                        return theme.textTheme.labelMedium?.copyWith(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                        );
+                      }),
+                      iconTheme:
+                          WidgetStateProperty.resolveWith<IconThemeData?>((
+                        Set<WidgetState> states,
+                      ) {
+                        final bool selected = states.contains(
+                          WidgetState.selected,
+                        );
+                        return IconThemeData(
+                          size: 22,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        );
+                      }),
+                    ),
+                    child: NavigationBar(
+                      backgroundColor: Colors.transparent,
+                      indicatorColor: Colors.transparent,
+                      elevation: 0,
+                      height: _height,
+                      selectedIndex: widget.selectedIndex,
+                      onDestinationSelected: widget.onSelect,
+                      destinations: _destinations,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -361,7 +624,7 @@ class _SideRail extends StatelessWidget {
       selectedIndex: selectedIndex,
       onDestinationSelected: onSelect,
       labelType: NavigationRailLabelType.all,
-      indicatorColor: colors.inset,
+      indicatorColor: scheme.primary.withValues(alpha: 0.14),
       indicatorShape: const StadiumBorder(),
       selectedIconTheme: IconThemeData(color: scheme.primary, size: 22),
       unselectedIconTheme: IconThemeData(

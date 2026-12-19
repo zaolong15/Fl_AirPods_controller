@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../glass/glass_switch.dart';
 import '../theme/app_theme.dart';
 
-/// Switch row built on [SwitchListTile] so the whole row is tappable.
+/// Switch row with a whole-row tap target and a liquid glass switch.
+///
+/// The layout and semantics mirror the previous [SwitchListTile] contract:
+/// tapping anywhere on the row toggles the value, the title/subtitle stay
+/// left-aligned, and an optional [secondary] icon sits at the leading edge.
 class ToggleRow extends StatelessWidget {
   const ToggleRow({
     super.key,
@@ -25,26 +30,52 @@ class ToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return SwitchListTile(
-      value: value,
-      onChanged: enabled ? onChanged : null,
-      title: Text(
-        title,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w500,
-          color: enabled
-              ? scheme.onSurface
-              : scheme.onSurface.withValues(alpha: 0.38),
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      label: title,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+          onTap: enabled
+              ? () {
+                  onChanged(!value);
+                }
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: <Widget>[
+                if (secondary != null) ...<Widget>[
+                  secondary!,
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: enabled
+                              ? scheme.onSurface
+                              : scheme.onSurface.withValues(alpha: 0.38),
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(subtitle!, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                GlassSwitch(value: value, enabled: enabled),
+              ],
+            ),
+          ),
         ),
-      ),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: theme.textTheme.bodySmall),
-      secondary: secondary,
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       ),
     );
   }

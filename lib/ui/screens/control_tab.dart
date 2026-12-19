@@ -4,6 +4,7 @@ import '../../core/aap/aap_protocol.dart';
 import '../../core/ble/ble_battery.dart';
 import '../../core/store/pods_state.dart';
 import '../app_view_model.dart';
+import '../glass/liquid_glass.dart';
 import '../theme/app_theme.dart';
 import '../widgets/battery_bar.dart';
 import '../widgets/info_banner.dart';
@@ -200,22 +201,20 @@ class _ControlTabState extends State<ControlTab> {
                   runSpacing: 8,
                   children: <Widget>[
                     if (ui.connected || ui.connecting)
-                      OutlinedButton.icon(
+                      _GlassPillButton(
+                        icon: Icons.link_off,
+                        label: '断开',
                         onPressed: () {
                           vm.disconnectDevice();
                         },
-                        icon: const Icon(Icons.link_off, size: 18),
-                        label: const Text('断开'),
                       ),
-                    OutlinedButton.icon(
+                    _GlassPillButton(
+                      icon:
+                          vm.ringerActive ? Icons.stop_circle : Icons.volume_up,
+                      label: vm.ringerActive ? '停止响铃' : '响铃定位',
                       onPressed: () {
                         vm.toggleRinger();
                       },
-                      icon: Icon(
-                        vm.ringerActive ? Icons.stop_circle : Icons.volume_up,
-                        size: 18,
-                      ),
-                      label: Text(vm.ringerActive ? '停止响铃' : '响铃定位'),
                     ),
                   ],
                 ),
@@ -356,26 +355,49 @@ class _ControlTabState extends State<ControlTab> {
     AppViewModel vm,
     PodsUi ui,
   ) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return SectionCard(
       title: '噪声控制',
       icon: Icons.tune,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final NoiseMode mode in NoiseMode.values)
-                ModeChip(
-                  label: mode.label,
-                  selected: ui.noise == mode,
-                  enabled: ui.connected,
-                  onSelected: () {
-                    vm.setNoise(mode);
-                  },
-                ),
-            ],
+          // A soft seeded wash behind the glass chips gives the refraction
+          // real colour to bend while staying inside the FlClash surface system.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
+                  scheme.primaryContainer.withValues(
+                    alpha: dark ? 0.34 : 0.58,
+                  ),
+                ],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final NoiseMode mode in NoiseMode.values)
+                    ModeChip(
+                      label: mode.label,
+                      selected: ui.noise == mode,
+                      enabled: ui.connected,
+                      liveBackdrop: true,
+                      onSelected: () {
+                        vm.setNoise(mode);
+                      },
+                    ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           LabeledSlider(
@@ -768,7 +790,6 @@ class _HeroActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final AppColors colors = AppTheme.colorsOf(context);
     final bool active = ui.connected || ui.connecting;
     final bool canReconnect = !active && ui.deviceAddress.isNotEmpty;
     final VoidCallback? onTap = active
@@ -784,24 +805,112 @@ class _HeroActionButton extends StatelessWidget {
         active ? '断开' : (canReconnect ? '连接已记住的 AirPods' : '请在下方选择设备连接');
     final IconData icon =
         active ? Icons.link_off_rounded : Icons.bluetooth_searching_rounded;
-    final Color background = onTap == null ? colors.inset : scheme.primary;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color foreground = onTap == null
         ? scheme.onSurface.withValues(alpha: 0.38)
         : scheme.onPrimary;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: background,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 64,
-            height: 64,
-            child: Icon(icon, size: 28, color: foreground),
-          ),
+    final LiquidGlassStyle style = onTap == null
+        ? LiquidGlassStyle.frosted(
+            borderRadius: 32,
+            frost: 0.46,
+            refraction: 0.42,
+            rimIntensity: 0.36,
+          )
+        : LiquidGlassStyle.tinted(
+            scheme.primary,
+            borderRadius: 32,
+            tintOpacity: 0.80,
+            frost: 0.14,
+            refraction: 1.18,
+            rimIntensity: 0.68,
+            shadow: <BoxShadow>[
+              BoxShadow(
+                color: scheme.primary.withValues(alpha: dark ? 0.34 : 0.28),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.30 : 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          );
+    return LiquidGlassButton(
+      designHeight: 64,
+      enabled: onTap != null,
+      onTap: onTap,
+      tooltip: tooltip,
+      semanticLabel: tooltip,
+      style: style,
+      child: SizedBox(
+        width: 64,
+        height: 64,
+        child: Icon(icon, size: 28, color: foreground),
+      ),
+    );
+  }
+}
+
+/// Pill action on the hero card drawn as a liquid glass button.
+class _GlassPillButton extends StatelessWidget {
+  const _GlassPillButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
+    final bool dark = theme.brightness == Brightness.dark;
+    final bool enabled = onPressed != null;
+    final LiquidGlassStyle style = LiquidGlassStyle(
+      material: LiquidGlassMaterial.clear,
+      tint: colors.card,
+      tintOpacity: dark ? 0.32 : 0.48,
+      frostOverride: enabled ? (dark ? 0.24 : 0.30) : 0.36,
+      borderRadius: 999,
+      refraction: enabled ? 0.92 : 0.4,
+      rimIntensity: enabled ? 0.58 : 0.34,
+      shadow: <BoxShadow>[
+        BoxShadow(
+          color: Colors.black.withValues(alpha: dark ? 0.28 : 0.10),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+    final Color foreground =
+        enabled ? scheme.primary : scheme.onSurface.withValues(alpha: 0.38);
+    return LiquidGlassButton(
+      designHeight: 40,
+      enabled: enabled,
+      onTap: onPressed,
+      style: style,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      useBackdrop: false,
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 18, color: foreground),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
+            ),
+          ],
         ),
       ),
     );
