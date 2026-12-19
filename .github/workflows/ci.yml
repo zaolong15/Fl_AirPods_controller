@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.29.3"
+  JAVA_VERSION: "17"
+  GRADLE_VERSION: "8.10.2"
+
+jobs:
+  flutter:
+    name: Flutter analyze / test / build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Static analysis (zero warnings gate)
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test
+
+      # Web uploads do not preserve git executable bits; make the wrapper runnable.
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Build debug APK
+        run: flutter build apk --debug --no-pub
+
+      # Advisory formatting gate: kept last so analysis/test output is visible even if
+      # the first run needs `dart format lib test tool` applied.
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+  legacy-harness:
+    name: Verify golden fixtures against legacy Kotlin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Build harness and verify every fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p tool/legacy_harness --no-daemon installDist
+          for f in $(find test/fixtures -name '*.json' | sort); do
+            "tool/legacy_harness/build/install/legacy-harness/bin/legacy-harness" --verify "$f"
+          done
+
+  diff:
+    name: Differential replay (Dart vs golden)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Validate fixture schema
+        run: dart run tool/diff_runner.dart --check-fixtures --fixtures test/fixtures
+
+      - name: Replay golden cases against Dart adapters
+        run: dart run tool/diff_runner.dart --allow-pending --fixtures test/fixtures
