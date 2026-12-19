@@ -1,8 +1,10 @@
 package app.podsbridge.aap
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
+import android.bluetooth.BluetoothSocket as AndroidBluetoothSocket
 import android.os.ParcelUuid
 import app.podsbridge.shizuku.PrivilegedBluetooth
 import app.podsbridge.shizuku.ShizukuBridge
@@ -50,31 +52,131 @@ class AapLink(private val log: (String) -> Unit) {
         private set
 
     private fun unlockHiddenApi() {
-        runCatching { HiddenApiBypass.addHiddenApiExemptions("L") }
-            .onFailure { log("HiddenApiBypass 失败: ${it.message}") }
+        // 只放行蓝牙相关类；Android 17（API 37）实测可用。
+        runCatching {
+            HiddenApiBypass.addHiddenApiExemptions(
+                "Landroid/bluetooth/BluetoothSocket;",
+                "Landroid/bluetooth/BluetoothDevice;"
+            )
+        }.onFailure { log("HiddenApiBypass 失败: ${it.message}") }
     }
 
-    /** 直接用 BluetoothSocket 的隐藏构造器建立经典蓝牙 L2CAP（type=3）连接。 */
-    private fun ctor(d: BluetoothDevice, secure: Boolean, mitm: Boolean = false): BluetoothSocket {
-        if (mitm) {
-            val modern = BluetoothSocket::class.java.getDeclaredConstructor(
-                BluetoothDevice::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
-                Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType, ParcelUuid::class.java,
-                Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType
-            )
-            modern.isAccessible = true
-            return modern.newInstance(d, 3, secure, secure, AapBytes.PSM, null, true, false) as BluetoothSocket
+    private fun unwrap(t: Throwable): Throwable =
+        if (t is InvocationTargetException) (t.targetException ?: t) else t
+
+    /**
+     * 用隐藏构造器创建 socket。优先用 HiddenApiBypass.newInstance（绕过非 SDK 接口拦截），
+     * 失败且签名确实存在时再走普通反射并抛出真实异常；签名不存在返回 null 交给旧签名回退。
+     */
+    private fun newSocket(params: Array<Any?>, types: Array<Class<*>>): BluetoothSocket? {
+        var firstError: Throwable? = null
+        try {
+            val sock = HiddenApiBypass.newInstance(AndroidBluetoothSocket::class.java, *params)
+            if (sock is BluetoothSocket) return sock
+        } catch (t: Throwable) {
+            firstError = unwrap(t)
         }
-        val c = BluetoothSocket::class.java.getDeclaredConstructor(
-            BluetoothDevice::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
-            Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType, ParcelUuid::class.java
-        )
-        c.isAccessible = true
-        return c.newInstance(d, 3, secure, secure, AapBytes.PSM, null) as BluetoothSocket
+        val exists = runCatching {
+            AndroidBluetoothSocket::class.java.declaredConstructors.any { it.parameterTypes.contentEquals(types) }
+        }.getOrDefault(false)
+        if (!exists) return null
+        try {
+            val c = AndroidBluetoothSocket::class.java.getDeclaredConstructor(*types)
+            c.isAccessible = true
+            return c.newInstance(*params) as BluetoothSocket
+        } catch (t: Throwable) {
+            throw firstError ?: unwrap(t)
+        }
+    }
+
+    /**
+     * 直接用 BluetoothSocket 的隐藏构造器建立经典蓝牙 L2CAP（type=3）连接。
+     *
+     * 兼容两代签名：
+     *  - Android <= 16：`(BluetoothDevice, int type, boolean auth, boolean encrypt, int port, ParcelUuid uuid[, boolean mitm, boolean min16DigitPin])`
+     *  - Android 17+（API 37）：首位多出 `BluetoothAdapter`，即
+     *    `(BluetoothAdapter, BluetoothDevice, int, boolean, boolean, int, ParcelUuid[, boolean, boolean])`
+     *
+     * Android 17 上 AirPods 的 AAP 通道必须安全（auth=true, encrypt=true）并携带 Apple 服务 UUID
+     * `74ec2172-0bad-4d01-8f77-997b2be0722a`；传 null 或不安全通道会导致连上后立刻 EOF / read -1。
+     */
+    private fun ctor(
+        d: BluetoothDevice,
+        adapter: BluetoothAdapter?,
+        secure: Boolean,
+        mitm: Boolean = false,
+        uuid: ParcelUuid? = null
+    ): BluetoothSocket {
+        val bool = Boolean::class.javaPrimitiveType!!
+        val int = Int::class.javaPrimitiveType!!
+        if (adapter != null) {
+            val types: Array<Class<*>> = if (mitm) {
+                arrayOf(
+                    BluetoothAdapter::class.java, BluetoothDevice::class.java,
+                    int, bool, bool, int, ParcelUuid::class.java, bool, bool
+                )
+            } else {
+                arrayOf(
+                    BluetoothAdapter::class.java, BluetoothDevice::class.java,
+                    int, bool, bool, int, ParcelUuid::class.java
+                )
+            }
+            val params: Array<Any?> = if (mitm) {
+                arrayOf(adapter, d, 3, secure, secure, AapBytes.PSM, uuid, true, false)
+            } else {
+                arrayOf(adapter, d, 3, secure, secure, AapBytes.PSM, uuid)
+            }
+            newSocket(params, types)?.let { return it }
+        }
+        val legacyTypes: Array<Class<*>> = if (mitm) {
+            arrayOf(
+                BluetoothDevice::class.java, int, bool, bool, int, ParcelUuid::class.java, bool, bool
+            )
+        } else {
+            arrayOf(BluetoothDevice::class.java, int, bool, bool, int, ParcelUuid::class.java)
+        }
+        val legacyParams: Array<Any?> = if (mitm) {
+            arrayOf(d, 3, secure, secure, AapBytes.PSM, uuid, true, false)
+        } else {
+            arrayOf(d, 3, secure, secure, AapBytes.PSM, uuid)
+        }
+        newSocket(legacyParams, legacyTypes)?.let { return it }
+        throw NoSuchMethodException("BluetoothSocket.<init> 无匹配签名（adapter=${adapter != null}, mitm=$mitm）")
+    }
+
+    private val aapUuid: ParcelUuid = ParcelUuid.fromString("74ec2172-0bad-4d01-8f77-997b2be0722a")
+
+    /**
+     * Android 17+ 在 BluetoothDevice 上提供经典 L2CAP 建 socket 方法：
+     * `createL2capSocket(int)` / `createInsecureL2capSocket(int)`。
+     * 注意：`createL2capChannel(int)` 是 LE CoC（TYPE_L2CAP_LE），不能承载 AirPods 的经典 AAP 通道，故不使用。
+     * 仅在隐藏构造器不可用时兜底。
+     */
+    private fun deviceSocket(d: BluetoothDevice, secure: Boolean): BluetoothSocket {
+        val names = if (secure) {
+            arrayOf("createL2capSocket")
+        } else {
+            arrayOf("createInsecureL2capSocket")
+        }
+        var last: Throwable? = null
+        for (name in names) {
+            val method = runCatching {
+                d.javaClass.getMethod(name, Int::class.javaPrimitiveType).apply { isAccessible = true }
+            }.getOrNull() ?: runCatching {
+                d.javaClass.getDeclaredMethod(name, Int::class.javaPrimitiveType).apply { isAccessible = true }
+            }.getOrNull() ?: continue
+            try {
+                val sock = method.invoke(d, AapBytes.PSM) as? BluetoothSocket
+                if (sock != null) return sock
+            } catch (t: Throwable) {
+                last = (t as? InvocationTargetException)?.targetException ?: t
+            }
+        }
+        throw last ?: NoSuchMethodException("createL2capSocket(${AapBytes.PSM})")
     }
 
     /** 阻塞调用，请在后台线程执行。每种办法最多等 8 秒。 */
-    fun connect(device: BluetoothDevice): Boolean {
+    fun connect(device: BluetoothDevice, adapter: BluetoothAdapter? = null): Boolean {
         close()
         closing = false
         firstEventAt = 0L
@@ -87,11 +189,19 @@ class AapLink(private val log: (String) -> Unit) {
                 PrivilegedBluetooth.openL2cap(device, AapBytes.PSM)
                     ?: throw IllegalStateException("Shizuku 通道不可用")
             },
-            Triple("隐藏构造器 L2CAP 加密（Android 16 MITM）", "REFLECTION") {
-                ctor(device, true, mitm = true)
+            Triple("Android 17 隐藏构造器加密（adapter+UUID）", "REFLECTION") {
+                ctor(device, adapter, true, mitm = false, uuid = aapUuid)
             },
-            Triple("隐藏构造器 L2CAP 加密", "REFLECTION") { ctor(device, true) },
-            Triple("隐藏构造器 L2CAP 不加密", "REFLECTION") { ctor(device, false) },
+            Triple("Android 17 隐藏构造器加密（MITM+UUID）", "REFLECTION") {
+                ctor(device, adapter, true, mitm = true, uuid = aapUuid)
+            },
+            Triple("隐藏构造器 L2CAP 加密（旧系统）", "REFLECTION") { ctor(device, adapter, true) },
+            Triple("隐藏构造器 L2CAP 加密（Android 16 MITM 旧签名）", "REFLECTION") {
+                ctor(device, adapter, true, mitm = true)
+            },
+            Triple("隐藏构造器 L2CAP 不加密（旧系统）", "REFLECTION") { ctor(device, adapter, false) },
+            Triple("设备 L2CAP 方法（Android 17 加密）", "REFLECTION") { deviceSocket(device, true) },
+            Triple("设备 L2CAP 方法（Android 17 不加密）", "REFLECTION") { deviceSocket(device, false) },
         )
         for ((name, path, make) in strategies) {
             var current: BluetoothSocket? = null

@@ -105,7 +105,7 @@ object LinkController {
                 var ok = false
                 for (n in 1..attempts) {
                     if (n > 1) Thread.sleep(2500)
-                    ok = link.connect(device)
+                    ok = link.connect(device, adapter)
                     if (ok) break
                     NativeLog.log("第 $n/$attempts 次连接失败")
                 }

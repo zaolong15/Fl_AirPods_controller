@@ -120,6 +120,16 @@
 - HyperOS 3/4 适配：HyperOS/MIUI 版本检测（`ro.mi.os.version.*`/`ro.miui.ui.version.name` + HiddenApiBypass）、自启动多候选 Intent + 回退应用详情、忽略电池优化弹窗与设置页、Shizuku doze/appops 加固（`shizukuHardening`，Dart 在待命开启且 Shizuku 已授权时自动调用并记日志）、Android 12+/14+/15+/16 前台服务异常全捕获、API 29/30 旧蓝牙权限兼容、API<33 通知权限映射；`android/PLATFORM_CHANNEL.md` 记录完整协议、HyperOS 引导清单与 15 项已知限制/待真机验证项。
 - 集成注意：事件按顺序串行处理（`_eventQueue`）；EarDet/CaLevel 处理前刷新音乐活跃/音量缓存以匹配同步端口；原生重试日志已过滤避免与引擎日志重复；`spatializerInfo` 暂无原生查询接口，UI 显示说明文案（待后续补原生方法）；自动连接/开机待命：原生仅转发 ACL 事件，由 Dart 决策连接（离线引擎时事件队列上限 256，进程死亡丢失）。
 
+### 真机修复：Android 17（API 37）L2CAP 建链
+
+- 现象：Xiaomi 2605EPN8EC（HyperOS 4 / Android 17，API 37）上旧 6/8 参 `BluetoothSocket` 构造器全部 `NoSuchMethodException`；API 37 构造器签名首位多出 `BluetoothAdapter`。
+- 修复 `android/.../aap/AapLink.kt`：
+  - 隐藏构造器优先匹配 `(BluetoothAdapter, BluetoothDevice, type, auth, encrypt, psm, ParcelUuid[, mitm, min16DigitPin])`，旧签名回退；
+  - 安全通道（`auth=true, encrypt=true`）传入 Apple AAP 服务 UUID `74ec2172-0bad-4d01-8f77-997b2be0722a`（API 37 上传 `null` 会连上后立即 EOF/read -1）；
+  - 用 `HiddenApiBypass.newInstance` 绕过非 SDK 接口拦截，并把隐藏 API 豁免收窄为 `Landroid/bluetooth/BluetoothSocket;` 与 `Landroid/bluetooth/BluetoothDevice;`；
+  - 设备方法兜底仅保留经典 L2CAP 的 `createL2capSocket` / `createInsecureL2capSocket`（`createL2capChannel` 属 LE CoC，不用于 AirPods AAP）。
+- 验证：本地无 Android SDK，Kotlin 尚未编译；待 CI 构建 APK 后真机验证（新日志应出现 `尝试: Android 17 隐藏构造器加密（adapter+UUID）`）。
+
 ## UI 优化（参考 FlClash 设计语言，应用已安装 Flutter UI/UX skills）
 
 - 参考：GitHub `chen08209/FlClash` 的 `.agents/surfaces.md`、`.agents/skills/ui-work`、`lib/views/dashboard/style.dart` 与预览图（Material You seeded accent + Apple 式交互：近中性 tone 层级表面、无结构边框、大圆角卡片、柔和阴影、浮动胶囊 dock、宽屏侧边 rail、hero 状态卡）。
