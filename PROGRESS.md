@@ -240,3 +240,9 @@
   - Android Kotlin 编译（新增 `AppIconController`、`AudioController.getMusicVolumeInfo`、`PodsBridgeHost.setAppIcon/audioGetMusicVolumeInfo`、Manifest alias/resources、Gradle signingConfig）与 `flutter build apk --release`、`apksigner` 指纹校验；
   - GitHub Secrets/Variable 尚未由用户配置（配置前非 PR CI 会按设计失败并列出缺失项）；
   - 真机 Impeller 下可拖动 dock/噪声分段的折射效果、个性化桌面图标 alias 切换（HyperOS launcher 刷新/是否杀进程）、NowPlaying 全屏模糊性能、音量条与系统音量键/固定音量/DND 行为、深色状态栏图标。
+
+### 6. 版本门禁修正（2.4.1+6）
+
+- 首次上传后手动编辑 `.github/workflows/ci.yml` 触发的 push 被版本检查拦截（`versionCode 5 -> 5 / versionName 2.4.0 -> 2.4.0`）：上一提交已包含 `2.4.0+5`，而纯 CI/文档改动不应强制再次升版本。
+- `tool/check_version_bump.py` 增加规则：若相对 base 的改动仅位于 `.github/`、`.claude/`、`tool/`、Markdown 文档或 `skills-lock.json`，跳过版本递增检查；应用文件（`lib/`、`android/`、`test/`、`pubspec.yaml` 等）改动仍强制 `X.Y.Z` 与 `+N` 严格递增。
+- 本次修复同时将版本递增到 **`2.4.1+6`**（满足每次应用更新改版本号的规则）。CI 签名配置若缺少 GitHub Secrets 会在后续步骤给出明确缺失项。

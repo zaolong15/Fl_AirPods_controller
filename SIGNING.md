@@ -2,7 +2,7 @@
 
 ## 规则
 
-1. **每次更新必须递增版本号**：修改 `pubspec.yaml` 的 `version: X.Y.Z+N`，其中 `X.Y.Z`（versionName）与 `N`（versionCode）都必须比上一次更新严格变大。CI 通过 `tool/check_version_bump.py` 对比推送前提交（push）或 PR base 强制检查。
+1. **每次更新必须递增版本号**：修改 `pubspec.yaml` 的 `version: X.Y.Z+N`，其中 `X.Y.Z`（versionName）与 `N`（versionCode）都必须比上一次更新严格变大。CI 通过 `tool/check_version_bump.py` 对比推送前提交（push）或 PR base 强制检查；仅修改 `.github/`、`tool/`、`.md` 文档等非应用文件时自动跳过（不要求为 CI/文档改动额外递增版本）。
 2. **禁止提交签名材料**：keystore（`.p12`/`.jks`/`.keystore`）、口令、`android/key.properties` 与 base64 副本都只保存在仓库外（本机路径：`D:\Games\deepseek\PodsBridge_signing\`）和 GitHub Actions Secrets 中。
 3. **CI 只产出固定 release key 签名的 APK**：`push` / `workflow_dispatch` 构建 `flutter build apk --release`，用 `apksigner` 校验签名并比对证书 SHA-256 后上传 artifact `PodsBridge-release-apk`。缺少签名配置时 CI 明确失败，不回退 debug key。PR 只跑版本检查、analyze、test、format，不接触密钥、不产出 APK。
 4. **不手动传 `--build-name/--build-number`**：版本由 `pubspec.yaml` 决定，Flutter 会写入 `android/local.properties` 供 Gradle 使用。
@@ -77,7 +77,7 @@ flutter build apk --release
   2. analyze / test；
   3. 校验 secrets → 解码临时 keystore → `keytool` 校验别名/口令 → `flutter build apk --release --no-pub`；
   4. `apksigner verify --verbose --print-certs` 并比对 `ANDROID_CERT_SHA256`；
-  5. 上传 `PodsBridge-release-apk`（压缩包内文件名 `PodsBridge-<version>.apk`，如 `PodsBridge-2.4.0+5.apk`）；
+  5. 上传 `PodsBridge-release-apk`（压缩包内文件名 `PodsBridge-<version>.apk`，如 `PodsBridge-2.4.1+6.apk`）；
   6. 清理临时 keystore，最后做 `dart format` 检查。
 - `pull_request`：只跑版本检查、analyze、test、format；不构建/上传 APK，也不需要 secrets。
 - **一次更新请尽量用一次提交/一次网页上传完成**（包含 `pubspec.yaml` 版本修改）：GitHub 网页分多次上传会触发多次 push，每次 push 都会要求相对上一次提交递增版本号。

@@ -6,7 +6,7 @@ PodsBridge v2：Android 专用的 AirPods 控制工具（AAP over L2CAP、降噪
 
 - **Dart 负责全部协议、状态、算法、持久化语义与 UI**；
 - **Kotlin 只做薄 Android 平台通道**（系统 API 封装、前台服务、通知/磁贴/开机、媒体监听等）。
-- 包名 `app.podsbridge`，当前版本 `2.4.0+5`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
+- 包名 `app.podsbridge`，当前版本 `2.4.1+6`（每次更新必须递增，见 `SIGNING.md`），minSdk 29 / compileSdk & targetSdk 35。
 - Flutter 3.29.3 / Dart 3.7.2（语言版本 3.6）。运行时仅依赖 Flutter SDK；dev 依赖 `flutter_test`、`flutter_lints`、`args`。不要为小功能随意引入第三方包。
 
 ## 仓库地图

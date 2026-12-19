@@ -49,6 +49,17 @@ def fmt(name: tuple[int, int, int]) -> str:
     return f"{name[0]}.{name[1]}.{name[2]}"
 
 
+def _is_non_app_change(path: str) -> bool:
+    """Paths whose edits do not require an app version bump."""
+    return (
+        path.startswith(".github/")
+        or path.startswith(".claude/")
+        or path.startswith("tool/")
+        or path.endswith(".md")
+        or path == "skills-lock.json"
+    )
+
+
 def main() -> int:
     if len(sys.argv) == 3 and sys.argv[1] == "--base":
         base = sys.argv[2]
@@ -106,6 +117,19 @@ def main() -> int:
         != 0
     ):
         print(f"version check skipped: pubspec.yaml absent at {label}")
+        return 0
+
+    # Doc/CI/tooling-only changes (common for manual GitHub web edits or
+    # workflow tweaks) are not app updates and do not require a version bump.
+    changed = [line for line in git("diff", "--name-only", base).splitlines() if line]
+    app_changed = [path for path in changed if not _is_non_app_change(path)]
+    if changed and not app_changed:
+        print(
+            "version check skipped: only non-app files changed ("
+            + ", ".join(changed[:5])
+            + ("..." if len(changed) > 5 else "")
+            + ")"
+        )
         return 0
 
     base_text = git("show", f"{base}:pubspec.yaml")
