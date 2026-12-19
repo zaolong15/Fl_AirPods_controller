@@ -4,7 +4,8 @@ import 'package:podsbridge/core/storage/key_value_store.dart';
 void main() {
   group('InMemoryKeyValueStore', () {
     test('returns fallbacks for missing keys and type mismatches', () {
-      final InMemoryKeyValueStore store = InMemoryKeyValueStore(<String, Object>{
+      final InMemoryKeyValueStore store =
+          InMemoryKeyValueStore(<String, Object>{
         'flag': true,
         'count': 7,
         'name': 'AirPods',

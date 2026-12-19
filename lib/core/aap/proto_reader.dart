@@ -51,9 +51,9 @@ class ProtoField {
 /// 32-bit, and a non-positive number stops parsing.
 class ProtoReader {
   ProtoReader(Uint8List bytes, {int pos = 0, int? end})
-    : _bytes = bytes,
-      _pos = pos,
-      _end = end ?? bytes.length;
+      : _bytes = bytes,
+        _pos = pos,
+        _end = end ?? bytes.length;
 
   static const int _maxInt32 = 2147483647;
 

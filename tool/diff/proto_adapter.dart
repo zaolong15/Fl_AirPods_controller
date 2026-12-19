@@ -45,21 +45,21 @@ Uint8List _bytesFromJson(Object? raw) {
 Map<String, Object?> _fieldToJson(ProtoField field) {
   final Map<String, Object?> value = switch (field.value) {
     ProtoVarint(value: final int v) => <String, Object?>{
-      'type': 'varint',
-      'value': v.toString(),
-    },
+        'type': 'varint',
+        'value': v.toString(),
+      },
     ProtoFixed32(value: final int v) => <String, Object?>{
-      'type': 'fixed32',
-      'value': v,
-    },
+        'type': 'fixed32',
+        'value': v,
+      },
     ProtoFixed64(value: final int v) => <String, Object?>{
-      'type': 'fixed64',
-      'value': v.toString(),
-    },
+        'type': 'fixed64',
+        'value': v.toString(),
+      },
     ProtoBytes(value: final Uint8List v) => <String, Object?>{
-      'type': 'bytes',
-      'value': v.toList(),
-    },
+        'type': 'bytes',
+        'value': v.toList(),
+      },
   };
   return <String, Object?>{'number': field.number, 'value': value};
 }

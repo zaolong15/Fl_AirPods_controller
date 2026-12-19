@@ -26,7 +26,9 @@ void main() {
       );
       expect(deepJsonEquals(<int>[1], <int>[1, 2]), isFalse);
       expect(
-        deepJsonEquals(<String, Object?>{'a': true}, <String, Object?>{
+        deepJsonEquals(<String, Object?>{
+          'a': true
+        }, <String, Object?>{
           'a': false,
         }),
         isFalse,
@@ -64,17 +66,20 @@ void main() {
 
   group('validateFixtureDocument', () {
     Map<String, dynamic> validDoc() => <String, dynamic>{
-      'schema': 1,
-      'module': 'demo',
-      'cases': <dynamic>[
-        <String, dynamic>{
-          'id': 'demo/one',
-          'command': 'demo.cmd',
-          'input': <String, dynamic>{},
-          'expected': <String, dynamic>{'ok': true, 'output': <String, dynamic>{}},
-        },
-      ],
-    };
+          'schema': 1,
+          'module': 'demo',
+          'cases': <dynamic>[
+            <String, dynamic>{
+              'id': 'demo/one',
+              'command': 'demo.cmd',
+              'input': <String, dynamic>{},
+              'expected': <String, dynamic>{
+                'ok': true,
+                'output': <String, dynamic>{}
+              },
+            },
+          ],
+        };
 
     test('accepts a minimal valid fixture', () {
       expect(validateFixtureDocument(validDoc()), isEmpty);
@@ -88,7 +93,10 @@ void main() {
           'id': 'dup',
           'command': 'demo.cmd',
           'input': <String, dynamic>{},
-          'expected': <String, dynamic>{'ok': true, 'output': <String, dynamic>{}},
+          'expected': <String, dynamic>{
+            'ok': true,
+            'output': <String, dynamic>{}
+          },
         },
         <String, dynamic>{
           'id': 'dup',
@@ -114,7 +122,10 @@ void main() {
             'id': 'demo/one',
             'command': 'demo.cmd',
             'input': <String, dynamic>{'x': 1},
-            'expected': <String, dynamic>{'ok': true, 'output': <String, dynamic>{}},
+            'expected': <String, dynamic>{
+              'ok': true,
+              'output': <String, dynamic>{}
+            },
           },
         ],
       };

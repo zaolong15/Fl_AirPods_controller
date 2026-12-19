@@ -25,7 +25,15 @@ void main() {
     test('decodes negative 64-bit varint values', () {
       final Uint8List input = _bytes(<int>[
         0x08,
-        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF,
         0x01,
       ]);
       final List<ProtoField> fields = ProtoReader(input).readAll();
@@ -36,7 +44,15 @@ void main() {
     test('keeps only bit 0 of the 10th varint byte', () {
       final Uint8List input = _bytes(<int>[
         0x08,
-        0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
         0x7F,
       ]);
       final List<ProtoField> fields = ProtoReader(input).readAll();
@@ -49,8 +65,19 @@ void main() {
 
     test('10th byte with continuation bit yields partial result', () {
       final Uint8List input = _bytes(<int>[
-        0x08, 0x05, 0x10,
-        0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
+        0x08,
+        0x05,
+        0x10,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
+        0x80,
       ]);
       final List<ProtoField> fields = ProtoReader(input).readAll();
       expect(fields, hasLength(1));
@@ -113,8 +140,18 @@ void main() {
 
       // Long key truncated to Int32 becomes negative -> stop.
       expect(
-        ProtoReader(_bytes(<int>[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01]))
-            .readAll(),
+        ProtoReader(_bytes(<int>[
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0xFF,
+          0x01
+        ])).readAll(),
         isEmpty,
       );
 
@@ -133,7 +170,19 @@ void main() {
       // Huge length varint is rejected.
       expect(
         ProtoReader(
-          _bytes(<int>[0x22, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01]),
+          _bytes(<int>[
+            0x22,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0xFF,
+            0x01
+          ]),
         ).readAll(),
         isEmpty,
       );
