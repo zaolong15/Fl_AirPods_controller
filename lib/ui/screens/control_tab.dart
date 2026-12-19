@@ -43,36 +43,60 @@ class _ControlTabState extends State<ControlTab> {
   Widget build(BuildContext context) {
     final AppViewModel vm = widget.viewModel;
     final PodsUi ui = vm.ui;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        NowPlayingEntryCard(
-          viewModel: vm,
-          onOpen: widget.onOpenPlayer,
-        ),
+    final List<Widget> left = <Widget>[
+      NowPlayingEntryCard(viewModel: vm, onOpen: widget.onOpenPlayer),
+      const SizedBox(height: 12),
+      _buildDeviceCard(context, vm, ui),
+      if (!ui.connected && ui.ble != null) ...<Widget>[
         const SizedBox(height: 12),
-        _buildDeviceCard(context, vm, ui),
-        if (!ui.connected && ui.ble != null) ...<Widget>[
-          const SizedBox(height: 12),
-          _buildBleCard(context, ui, ui.ble!),
-        ],
-        if (!ui.connected) ...<Widget>[
-          const SizedBox(height: 12),
-          _buildBondedCard(context, vm, ui),
-        ],
-        const SizedBox(height: 12),
-        _buildNoiseCard(context, vm, ui),
-        const SizedBox(height: 12),
-        _buildAssistCard(context, vm, ui),
-        const SizedBox(height: 12),
-        _buildTouchCard(context, vm, ui),
-        const SizedBox(height: 12),
-        _buildHearingProtectionCard(context, vm, ui),
-        const SizedBox(height: 12),
-        _buildAutomationCard(context, vm, ui),
-        const SizedBox(height: 12),
-        _buildRenameCard(context, vm, ui),
+        _buildBleCard(context, ui, ui.ble!),
       ],
+      if (!ui.connected) ...<Widget>[
+        const SizedBox(height: 12),
+        _buildBondedCard(context, vm, ui),
+      ],
+      const SizedBox(height: 12),
+      _buildNoiseCard(context, vm, ui),
+      const SizedBox(height: 12),
+    ];
+    final List<Widget> right = <Widget>[
+      _buildAssistCard(context, vm, ui),
+      const SizedBox(height: 12),
+      _buildTouchCard(context, vm, ui),
+      const SizedBox(height: 12),
+      _buildHearingProtectionCard(context, vm, ui),
+      const SizedBox(height: 12),
+      _buildAutomationCard(context, vm, ui),
+      const SizedBox(height: 12),
+      _buildRenameCard(context, vm, ui),
+    ];
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth >= 800) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: left,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: right,
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[...left, ...right],
+        );
+      },
     );
   }
 
@@ -82,59 +106,121 @@ class _ControlTabState extends State<ControlTab> {
     PodsUi ui,
   ) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
     final Part leftPart = ui.swapLeftRight ? Part.right : Part.left;
     final Part rightPart = ui.swapLeftRight ? Part.left : Part.right;
     final Meta? meta = ui.meta;
-    return SectionCard(
-      title: ui.deviceName.isNotEmpty ? ui.deviceName : 'AirPods',
-      icon: Icons.headphones,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final String deviceName =
+        ui.deviceName.isNotEmpty ? ui.deviceName : 'AirPods';
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(AppTheme.largeCardRadius),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Stack(
         children: <Widget>[
-          Text(ui.status, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 12),
-          BatteryBar(label: '左', battery: ui.battery[leftPart]),
-          const SizedBox(height: 8),
-          BatteryBar(label: '右', battery: ui.battery[rightPart]),
-          const SizedBox(height: 8),
-          BatteryBar(label: '盒', battery: ui.battery[Part.case_]),
-          if (meta != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              '${meta.name ?? ''} · ${meta.model ?? ''} · '
-              '固件 ${meta.firmware ?? ''}',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            '佩戴：${_earName(ui.ear.$1)} / ${_earName(ui.ear.$2)}',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              if (ui.connected || ui.connecting)
-                OutlinedButton.icon(
-                  onPressed: () {
-                    vm.disconnectDevice();
-                  },
-                  icon: const Icon(Icons.link_off, size: 18),
-                  label: const Text('断开'),
+          Positioned(
+            right: -54,
+            top: -70,
+            child: IgnorePointer(
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: <Color>[
+                      scheme.primary.withValues(alpha: 0.26),
+                      scheme.primary.withValues(alpha: 0.0),
+                    ],
+                  ),
                 ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  vm.toggleRinger();
-                },
-                icon: Icon(
-                  vm.ringerActive ? Icons.stop_circle : Icons.volume_up,
-                  size: 18,
-                ),
-                label: Text(vm.ringerActive ? '停止响铃' : '响铃定位'),
               ),
-            ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          _HeroStatusLabel(ui: ui),
+                          const SizedBox(height: 10),
+                          Text(
+                            deviceName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            ui.status,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    _HeroActionButton(viewModel: vm, ui: ui),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                BatteryBar(label: '左', battery: ui.battery[leftPart]),
+                const SizedBox(height: 8),
+                BatteryBar(label: '右', battery: ui.battery[rightPart]),
+                const SizedBox(height: 8),
+                BatteryBar(label: '盒', battery: ui.battery[Part.case_]),
+                if (meta != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Text(
+                    '${meta.name ?? ''} · ${meta.model ?? ''} · '
+                    '固件 ${meta.firmware ?? ''}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  '佩戴：${_earName(ui.ear.$1)} / ${_earName(ui.ear.$2)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    if (ui.connected || ui.connecting)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          vm.disconnectDevice();
+                        },
+                        icon: const Icon(Icons.link_off, size: 18),
+                        label: const Text('断开'),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        vm.toggleRinger();
+                      },
+                      icon: Icon(
+                        vm.ringerActive ? Icons.stop_circle : Icons.volume_up,
+                        size: 18,
+                      ),
+                      label: Text(vm.ringerActive ? '停止响铃' : '响铃定位'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -204,39 +290,60 @@ class _ControlTabState extends State<ControlTab> {
               children: <Widget>[
                 for (int i = 0; i < devices.length; i++) ...<Widget>[
                   if (i > 0) const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              devices[i].displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              devices[i].address,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.colorsOf(context).block,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppTheme.colorsOf(context).inset,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.headphones_rounded,
+                            size: 19,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.tonal(
-                        onPressed: ui.connecting
-                            ? null
-                            : () {
-                                vm.connectDevice(devices[i].address);
-                              },
-                        child: const Text('连接'),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                devices[i].displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                devices[i].address,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: ui.connecting
+                              ? null
+                              : () {
+                                  vm.connectDevice(devices[i].address);
+                                },
+                          child: const Text('连接'),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],
@@ -550,7 +657,6 @@ class _ControlTabState extends State<ControlTab> {
     PodsUi ui,
   ) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
     final bool canApply =
         ui.connected && _nameController.text.trim().isNotEmpty;
     return SectionCard(
@@ -570,14 +676,7 @@ class _ControlTabState extends State<ControlTab> {
               }
             },
             textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              labelText: '新名称',
-              filled: true,
-              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-              ),
-            ),
+            decoration: const InputDecoration(labelText: '新名称'),
           ),
           const SizedBox(height: 10),
           Align(
@@ -597,6 +696,113 @@ class _ControlTabState extends State<ControlTab> {
             style: theme.textTheme.bodySmall,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HeroStatusLabel extends StatelessWidget {
+  const _HeroStatusLabel({required this.ui});
+
+  final PodsUi ui;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
+    final Color dot;
+    final Color background;
+    final Color foreground;
+    final String label;
+    if (ui.connected) {
+      dot = colors.success;
+      background = colors.successContainer;
+      foreground = colors.onSuccessContainer;
+      label = '已连接';
+    } else if (ui.connecting) {
+      dot = colors.warning;
+      background = colors.warningContainer;
+      foreground = colors.onWarningContainer;
+      label = '连接中…';
+    } else {
+      dot = scheme.outline;
+      background = colors.block;
+      foreground = scheme.onSurfaceVariant;
+      label = '未连接';
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppTheme.pillRadius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroActionButton extends StatelessWidget {
+  const _HeroActionButton({required this.viewModel, required this.ui});
+
+  final AppViewModel viewModel;
+  final PodsUi ui;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
+    final bool active = ui.connected || ui.connecting;
+    final bool canReconnect = !active && ui.deviceAddress.isNotEmpty;
+    final VoidCallback? onTap = active
+        ? () {
+            viewModel.disconnectDevice();
+          }
+        : (canReconnect
+            ? () {
+                viewModel.connectDevice(ui.deviceAddress);
+              }
+            : null);
+    final String tooltip =
+        active ? '断开' : (canReconnect ? '连接已记住的 AirPods' : '请在下方选择设备连接');
+    final IconData icon =
+        active ? Icons.link_off_rounded : Icons.bluetooth_searching_rounded;
+    final Color background = onTap == null ? colors.inset : scheme.primary;
+    final Color foreground = onTap == null
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : scheme.onPrimary;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 64,
+            height: 64,
+            child: Icon(icon, size: 28, color: foreground),
+          ),
+        ),
       ),
     );
   }

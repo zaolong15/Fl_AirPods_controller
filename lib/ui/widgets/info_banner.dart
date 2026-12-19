@@ -6,6 +6,9 @@ import '../theme/app_theme.dart';
 enum InfoBannerTone { info, warning, error, success }
 
 /// Tonal rounded banner for explanations, warnings and errors.
+///
+/// Uses FlClash's status washes: fixed green/orange/red containers that stay
+/// independent from the seeded accent, with no border.
 class InfoBanner extends StatelessWidget {
   const InfoBanner({
     super.key,
@@ -26,22 +29,17 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
     final (Color background, Color foreground) = switch (tone) {
-      InfoBannerTone.info => (
-          scheme.secondaryContainer,
-          scheme.onSecondaryContainer,
-        ),
+      InfoBannerTone.info => (colors.block, scheme.onSurface),
       InfoBannerTone.warning => (
-          scheme.tertiaryContainer,
-          scheme.onTertiaryContainer,
+          colors.warningContainer,
+          colors.onWarningContainer,
         ),
-      InfoBannerTone.error => (
-          scheme.errorContainer,
-          scheme.onErrorContainer,
-        ),
+      InfoBannerTone.error => (colors.errorContainer, colors.onErrorContainer),
       InfoBannerTone.success => (
-          scheme.primaryContainer,
-          scheme.onPrimaryContainer,
+          colors.successContainer,
+          colors.onSuccessContainer,
         ),
     };
     final IconData resolvedIcon = icon ??
@@ -55,12 +53,16 @@ class InfoBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(AppTheme.controlRadius + 1),
+        borderRadius: BorderRadius.circular(AppTheme.blockRadius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(resolvedIcon, size: 20, color: foreground),
+          Icon(
+            resolvedIcon,
+            size: 20,
+            color: tone == InfoBannerTone.info ? scheme.primary : foreground,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

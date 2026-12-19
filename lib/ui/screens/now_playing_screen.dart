@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/format/java_format.dart';
 import '../../core/media/now_playing.dart';
 import '../app_view_model.dart';
+import '../theme/app_theme.dart';
 import '../widgets/artwork_box.dart';
 import '../widgets/progress_ring.dart';
 
@@ -107,6 +108,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final AppViewModel vm = widget.viewModel;
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
     final NowPlaying np = vm.nowPlaying;
     final bool listenerReady = vm.listenerReady;
     final String title = np.title.isNotEmpty ? np.title : '未在播放';
@@ -128,18 +130,21 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: scheme.surface,
+        backgroundColor: colors.page,
         body: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: <Color>[
-                scheme.primaryContainer.withValues(alpha: 0.38),
-                scheme.surface,
-                scheme.surface,
+                Color.alphaBlend(
+                  scheme.primary.withValues(alpha: 0.16),
+                  colors.page,
+                ),
+                colors.page,
+                colors.page,
               ],
-              stops: const <double>[0.0, 0.55, 1.0],
+              stops: const <double>[0.0, 0.46, 1.0],
             ),
           ),
           child: SafeArea(
@@ -150,53 +155,64 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     : 0.0;
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minHeight),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _buildTopBar(context, scheme, clock),
-                          const Spacer(),
-                          Center(
-                            child: ArtworkBox(
-                              bytes: np.artBytes,
-                              size: 168,
-                              radius: 24,
-                              onTap: !listenerReady
-                                  ? () {
-                                      vm.openNotificationListenerSettings();
-                                    }
-                                  : null,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: minHeight,
+                        maxWidth: 440,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _buildTopBar(context, scheme, clock),
+                            const Spacer(),
+                            Center(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  boxShadow: colors.cardShadow,
+                                ),
+                                child: ArtworkBox(
+                                  bytes: np.artBytes,
+                                  size: 176,
+                                  radius: 30,
+                                  onTap: !listenerReady
+                                      ? () {
+                                          vm.openNotificationListenerSettings();
+                                        }
+                                      : null,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 22),
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w600,
+                            const SizedBox(height: 22),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w400,
-                              color: scheme.onSurfaceVariant,
+                            const SizedBox(height: 6),
+                            Text(
+                              artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w400,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          _buildControls(context, scheme, vm, np, progress),
-                          const SizedBox(height: 10),
-                        ],
+                            const Spacer(),
+                            _buildControls(context, scheme, vm, np, progress),
+                            const SizedBox(height: 10),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -215,6 +231,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     String clock,
   ) {
     final ThemeData theme = Theme.of(context);
+    final AppColors colors = AppTheme.colorsOf(context);
     return Row(
       children: <Widget>[
         _CircleIconButton(
@@ -223,9 +240,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           onPressed: widget.onClose,
           size: 44,
           iconSize: 20,
-          background: scheme.surfaceContainerHighest,
+          background: colors.block,
           foreground: scheme.onSurface,
-          disabledBackground: scheme.surfaceContainerHighest,
+          disabledBackground: colors.block,
           disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
         ),
         Expanded(
@@ -245,13 +262,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
+              color: colors.block,
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.headphones_rounded,
               size: 22,
-              color: scheme.onSecondaryContainer,
+              color: scheme.onSurface,
             ),
           ),
         ),
@@ -267,54 +284,57 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     double progress,
   ) {
     final bool enabled = np.hasMedia;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        _CircleIconButton(
-          icon: Icons.skip_previous_rounded,
-          tooltip: '上一首',
-          onPressed: enabled ? vm.mediaPrev : null,
-          size: 60,
-          iconSize: 26,
-          background: scheme.surfaceContainerHighest,
-          foreground: scheme.onSurface,
-          disabledBackground: scheme.surfaceContainerHighest.withValues(
-            alpha: 0.5,
-          ),
-          disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
+    final AppColors colors = AppTheme.colorsOf(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            _CircleIconButton(
+              icon: Icons.skip_previous_rounded,
+              tooltip: '上一首',
+              onPressed: enabled ? vm.mediaPrev : null,
+              size: 60,
+              iconSize: 26,
+              background: colors.block,
+              foreground: scheme.onSurface,
+              disabledBackground: colors.block.withValues(alpha: 0.5),
+              disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
+            ),
+            ProgressRing(
+              progress: progress,
+              size: 84,
+              strokeWidth: 3.5,
+              color: scheme.primary,
+              trackColor: colors.inset,
+              child: _CircleIconButton(
+                icon:
+                    np.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                tooltip: np.playing ? '暂停' : '播放',
+                onPressed: enabled ? vm.mediaToggle : null,
+                size: 66,
+                iconSize: 30,
+                background: scheme.primary,
+                foreground: scheme.onPrimary,
+                disabledBackground: colors.block,
+                disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
+              ),
+            ),
+            _CircleIconButton(
+              icon: Icons.skip_next_rounded,
+              tooltip: '下一首',
+              onPressed: enabled ? vm.mediaNext : null,
+              size: 60,
+              iconSize: 26,
+              background: colors.block,
+              foreground: scheme.onSurface,
+              disabledBackground: colors.block.withValues(alpha: 0.5),
+              disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
+            ),
+          ],
         ),
-        ProgressRing(
-          progress: progress,
-          size: 84,
-          strokeWidth: 3.5,
-          color: scheme.primary,
-          trackColor: scheme.surfaceContainerHighest.withValues(alpha: 0.8),
-          child: _CircleIconButton(
-            icon: np.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            tooltip: np.playing ? '暂停' : '播放',
-            onPressed: enabled ? vm.mediaToggle : null,
-            size: 66,
-            iconSize: 30,
-            background: scheme.primary,
-            foreground: scheme.onPrimary,
-            disabledBackground: scheme.surfaceContainerHighest,
-            disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
-          ),
-        ),
-        _CircleIconButton(
-          icon: Icons.skip_next_rounded,
-          tooltip: '下一首',
-          onPressed: enabled ? vm.mediaNext : null,
-          size: 60,
-          iconSize: 26,
-          background: scheme.surfaceContainerHighest,
-          foreground: scheme.onSurface,
-          disabledBackground: scheme.surfaceContainerHighest.withValues(
-            alpha: 0.5,
-          ),
-          disabledForeground: scheme.onSurface.withValues(alpha: 0.35),
-        ),
-      ],
+      ),
     );
   }
 }

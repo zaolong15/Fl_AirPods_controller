@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// A Material slider with the rounded, low-contrast styling used across the
-/// dashboard. Disabling is expressed by passing no callbacks; [enabled]
-/// controls both [Slider.onChanged] and [Slider.onChangeEnd].
+import '../theme/app_theme.dart';
+
+/// A Material slider with FlClash-style rounded, low-contrast styling.
+/// Disabling is expressed by passing no callbacks; [enabled] controls both
+/// [Slider.onChanged] and [Slider.onChangeEnd].
 class AppSlider extends StatelessWidget {
   const AppSlider({
     super.key,
@@ -25,18 +27,20 @@ class AppSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
     final double safeValue = value.clamp(min, max).toDouble();
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
-        trackHeight: 6,
+        trackHeight: 5,
         activeTrackColor: scheme.primary,
-        inactiveTrackColor: scheme.surfaceContainerHighest,
+        inactiveTrackColor: colors.inset,
         disabledActiveTrackColor: scheme.onSurface.withValues(alpha: 0.18),
         disabledInactiveTrackColor: scheme.onSurface.withValues(alpha: 0.08),
         thumbColor: scheme.primary,
         disabledThumbColor: scheme.onSurface.withValues(alpha: 0.3),
-        overlayColor: scheme.primary.withValues(alpha: 0.12),
+        overlayColor: scheme.primary.withValues(alpha: 0.14),
         trackShape: const RoundedRectSliderTrackShape(),
         thumbShape: const RoundSliderThumbShape(
           enabledThumbRadius: 9,

@@ -2,14 +2,16 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-/// Rounded album artwork thumbnail with a tonal placeholder fallback.
+import '../theme/app_theme.dart';
+
+/// Rounded album artwork thumbnail with a neutral tonal placeholder fallback.
 class ArtworkBox extends StatelessWidget {
   const ArtworkBox({
     super.key,
     required this.bytes,
     this.size = 52,
     this.radius = 14,
-    this.placeholderIcon = Icons.music_note,
+    this.placeholderIcon = Icons.music_note_rounded,
     this.semanticLabel = '专辑封面',
     this.onTap,
   });
@@ -24,23 +26,18 @@ class ArtworkBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppColors colors = AppTheme.colorsOf(context);
     final Widget placeholder = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            scheme.primaryContainer.withValues(alpha: 0.9),
-            scheme.secondaryContainer.withValues(alpha: 0.9),
-          ],
-        ),
+        color: colors.inset,
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: Icon(
         placeholderIcon,
         size: size * 0.42,
-        color: scheme.onPrimaryContainer,
+        color: scheme.onSurfaceVariant,
       ),
     );
     final Uint8List? art = bytes;

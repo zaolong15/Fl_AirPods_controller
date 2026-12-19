@@ -120,6 +120,15 @@
 - HyperOS 3/4 适配：HyperOS/MIUI 版本检测（`ro.mi.os.version.*`/`ro.miui.ui.version.name` + HiddenApiBypass）、自启动多候选 Intent + 回退应用详情、忽略电池优化弹窗与设置页、Shizuku doze/appops 加固（`shizukuHardening`，Dart 在待命开启且 Shizuku 已授权时自动调用并记日志）、Android 12+/14+/15+/16 前台服务异常全捕获、API 29/30 旧蓝牙权限兼容、API<33 通知权限映射；`android/PLATFORM_CHANNEL.md` 记录完整协议、HyperOS 引导清单与 15 项已知限制/待真机验证项。
 - 集成注意：事件按顺序串行处理（`_eventQueue`）；EarDet/CaLevel 处理前刷新音乐活跃/音量缓存以匹配同步端口；原生重试日志已过滤避免与引擎日志重复；`spatializerInfo` 暂无原生查询接口，UI 显示说明文案（待后续补原生方法）；自动连接/开机待命：原生仅转发 ACL 事件，由 Dart 决策连接（离线引擎时事件队列上限 256，进程死亡丢失）。
 
+## UI 优化（参考 FlClash 设计语言，应用已安装 Flutter UI/UX skills）
+
+- 参考：GitHub `chen08209/FlClash` 的 `.agents/surfaces.md`、`.agents/skills/ui-work`、`lib/views/dashboard/style.dart` 与预览图（Material You seeded accent + Apple 式交互：近中性 tone 层级表面、无结构边框、大圆角卡片、柔和阴影、浮动胶囊 dock、宽屏侧边 rail、hero 状态卡）。
+- 主题（`lib/ui/theme/app_theme.dart`）：`AppColors` ThemeExtension 提供 FlClash 风格 page/card/block/inset 表面 token 与固定 success/warning/error 色板（不随 seed 漂移）；`DynamicSchemeVariant.content` + seed 主色明度夹紧（light 34–55% / dark 52–72%）与 onPrimary 自动切换；浅/深色近中性表面（不再被封面染色）；统一圆角 token（card 26 / hero 30 / block 20 / control 16 / sheet 28 / pill）；浅深色卡片与浮层阴影；Material 3 文本层级 + tabular figures；pill 按钮/输入框/浮层 SnackBar/底部 Sheet 组件主题；Switch 状态色。
+- 壳层（`dashboard_shell.dart`）：透明 AppBar + 语义状态 pill（成功绿/警告橙/中性灰）+ 主题种子指示；手机浮动胶囊 dock（仍为 `NavigationBar`，浅色 card / 深色 block 填充、中性指示器、选中 primary）；宽度 >=900 自动切换圆角侧边 `NavigationRail`；内容最大宽度约束与 220ms 渐变+微位移切页；`PodsBridgeApp` 仅在 seed 变化时重建 MaterialApp（420ms easeOutCubic）。
+- 首页（`control_tab.dart`）：FlClash 风格设备 Hero 卡（状态胶囊、大号设备名、主色圆形连接/断开按钮、径向主色光晕、块级电量条、元信息/佩戴、pill 操作按钮）；配对设备行卡片化；宽度 >=800 自动双列布局（左：播放入口/设备/配网/噪声，右：耳机调节/触控/听力保护/自动化/重命名）。
+- 组件与页面：`SectionCard`/`ModeChip`（选中实心 primary、未选 block、无边框 pill）/`InfoBanner`（固定状态 wash）/`BatteryBar`（block tile + tabular）/`MetricTile`/`NowPlayingEntryCard`（柔和阴影 + 胶囊打开按钮）/`AppSlider`/`ArtworkBox` 统一；NowPlaying 背景径向主色 wash、封面软阴影、居中最大宽度 440、控制区 360；Effects/Head/Diagnostics 自动继承新表面/卡片/主题。
+- 验证：`flutter analyze` 无问题；`flutter test` **177 个测试全部通过**（含新增 `test/ui/responsive_layout_test.dart`：390x844 浮动 dock、1200x800 侧边 rail、深色主色对比度）；`dart format` 0 changed；通过本地 widget 截图（390x844 浅/深色、四页、NowPlaying、1200x800 宽屏）人工核对视觉效果。
+
 ## 最终本地验证（2026-12-19，便携 Flutter 3.29.3 + Dart 3.7.2）
 
 - `flutter analyze`：**No issues found!**

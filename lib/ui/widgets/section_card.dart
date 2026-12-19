@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Lightweight rounded card used across the dashboard pages.
+/// Rounded tonal card used across the dashboard pages.
 ///
-/// [trailing] is rendered at the right side of the header row; [action] is an
-/// optional footer aligned to the right below [child].
+/// Follows the FlClash surface rules: cards step apart from the page by fill
+/// tone and a soft shadow rather than a structural border. [trailing] is
+/// rendered at the right side of the header row; [action] is an optional
+/// footer aligned to the right below [child].
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -28,12 +30,9 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
-      shape: AppTheme.cardShape(scheme),
-      clipBehavior: Clip.antiAlias,
+    final AppColors colors = AppTheme.colorsOf(context);
+    return DecoratedBox(
+      decoration: AppTheme.cardDecoration(context),
       child: Padding(
         padding: padding,
         child: Column(
@@ -43,16 +42,16 @@ class SectionCard extends StatelessWidget {
               children: <Widget>[
                 if (icon != null) ...<Widget>[
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(11),
+                      color: colors.inset,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       icon,
                       size: 19,
-                      color: scheme.onSecondaryContainer,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 10),
