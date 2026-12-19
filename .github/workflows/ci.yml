@@ -114,5 +114,5 @@ jobs:
       - name: Validate fixture schema
         run: dart run tool/diff_runner.dart --check-fixtures --fixtures test/fixtures
 
-      - name: Replay golden cases against Dart adapters
-        run: dart run tool/diff_runner.dart --allow-pending --fixtures test/fixtures
+      - name: Replay golden cases against Dart adapters (strict)
+        run: dart run tool/diff_runner.dart --fixtures test/fixtures
