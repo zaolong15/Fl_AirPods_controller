@@ -52,6 +52,14 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug --no-pub
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PodsBridge-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
       # Advisory formatting gate: kept last so analysis/test output is visible even if
       # the first run needs `dart format lib test tool` applied.
       - name: Format check
