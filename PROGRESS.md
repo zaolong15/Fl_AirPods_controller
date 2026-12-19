@@ -59,10 +59,78 @@
 - 本地已做校验：用 Python 镜像逐条运行 199 条 `proto.readAll` 黄金用例 → 0 差异；仅验证算法逻辑，**不等同于 Dart 编译/analyze/test 通过**。dart format 也未在本地执行。
 - 已知待 CI 确认：`flutter analyze` 零告警、`flutter test`、`diff_runner` 回放（199 executed / 550 pending）与格式检查。
 
-## 下一模块
+### M2 `aap/head_codec` — HeadCodec
 
-- **M2：`aap/head_codec`（HeadCodec）**
-  - 输入契约：`MIGRATION.md` §5.2；黄金用例：`aap_core.json` 中 `head.*` 共 76 条；
-  - 新增 `lib/core/aap/head_codec.dart`（依赖 `KeyValueStore`），`tool/diff/head_codec_adapter.dart` 注册 `head.parseMap/encodeMap/numbers/decode/describe/calibrate/loadMap`；
-  - 注意：`numbers` 与 Double 输出用 IEEE-754 位模式字符串比对；`q` 的 .5 向 +∞ 舍入（`-0.5 → 0`）；已保存映射缺字段时回退到位置值。
-  - 完成门槛：CI 三 job 全绿 + `PROGRESS.md` 更新 + 单独 commit。
+- 状态：**已实现并在本地纯 Dart 验证通过**（Dart 3.7.2 analyze/test/diff；CI 待网页补传后复验）。
+- 实现：`lib/core/aap/head_codec.dart`：`HeadSample`、`FieldMap`（宽松 Int32 解析/encode）、`HeadCodec`（`loadMap/saveMap/numbers/decode/decodeWithMap/describe/calibrate`）。
+- 差分接入：`tool/diff/aap_json.dart`（共享 JSON 转换、IEEE-754 bits、prefs→store）、`tool/diff/head_codec_adapter.dart` 注册 7 个 `head.*` 命令；`tool/diff/proto_adapter.dart` 改用共享 helpers。
+- 本地验证结果：`dart analyze --fatal-infos --fatal-warnings` 无问题；30 个纯 Dart 测试全过；`diff summary: executed=275 passed=275 failed=0 pending=474 (adapters: 8)`（含 76 条 `head.*` + 199 条 `proto.*`）。
+- 关键契约点：Fixed32 仅在有限且 `<1e5f`（Float32 比较）时按 float，否则按有符号 Int32 位值转 Double；`100000.0f` 走整数位值 1203982336；`q` 用 `(clamped*1000 + 0.5).floor()`；JSON 输入 fixed32 数字超出 Int32 时按 Gson 语义窄化为 Int32。
+- 新增本地工具：`tool/local_pure_check.py`（无 Flutter SDK 时复制纯 Dart 代码到 scratch 包，替换 `flutter_test`→`test` 后跑 analyze/test/diff）。
+
+### M3 `aap/protocol` — Aap / AapCtl / Transport
+
+- 状态：**已实现并在本地纯 Dart 验证通过**（Dart 3.7.2 analyze/test/diff；CI 待补传后复验）。
+- 实现：`lib/core/aap/aap_protocol.dart`（761 行）：`NoiseMode/Part/Charge/Ear/Transport/Battery/Meta`、密封 `AapEvent`（12 种事件）、`Aap`（常量帧/指令构造/`hex/unhex/parseHeadFields`/`parse/parseAll`，经 `HeadCodec` 读取持久化映射）、`AapCtl`。
+- 差分接入：`tool/diff/aap_adapter.dart` 注册 7 个 `aap.*` 命令；`tool/diff/adapters.dart` 汇总。
+- 测试：`test/core/aap/aap_protocol_test.dart`（聚焦边界单测）、`test/core/aap/aap_golden_test.dart`（回放全部 474 条 `aap.*`）。
+- 本地验证结果：`dart analyze --fatal-infos --fatal-warnings` 无问题；63 个纯 Dart 测试全过；`diff summary: executed=749 passed=749 failed=0 pending=0 (adapters: 15)`（M1+M2+M3 共 749 条全过，strict 模式通过）。
+- 契约说明：`unhex` 按 Int32 范围校验后取低 8 位；`parseMeta` 用 `utf8.decode(allowMalformed: true)` 对齐 Java 替换字符；Dart 枚举用小写命名（adapter 映射回旧 JSON 大写名）；`AapCtl.pkt` 接受 `List<int>`。
+
+### M4–M7 — Gestures / Effects / BLE / MediaStore（核心 + 黄金差分）
+
+- 状态：**已实现并通过真实 legacy 黄金差分**（本地 Dart 3.7.2 strict diff）。
+- 采集器扩展：`tool/legacy_harness` 新增编译真实 `PodsStore.kt/Gestures.kt/Effects.kt/BleBattery.kt/MediaStore.kt` + JVM Android stubs（FakeAudio/FakeBLE/Compose Color 等），新增命令 `gestures.scenario`、`effects.scenario`、`ble.scenario`、`media.eval`、`media.scenario`；新增 `tool/corpus/gen_core_fixtures.py`（固定种子、可复现）。
+- 黄金夹具：`test/fixtures/gestures/gestures.json`(63)、`effects/effects.json`(87)、`ble/ble.json`(65)、`media/media.json`(61)，合计 276 条；5 份夹具共 1025 条全部 `--verify` 0 mismatch。
+- Dart 适配器：`tool/diff/{gestures,effects,ble,media}_adapter.dart` 注册 5 个命令（累计 20 个适配命令）；`lib/core/audio/effects.dart`、`lib/core/media/now_playing.dart`、`lib/core/ble/ble_battery.dart`、`lib/core/gestures/gestures.dart` 与夹具完全一致。
+- 本地验证：`dart analyze --fatal-infos --fatal-warnings` 无问题；82 个纯 Dart 测试全过；`diff summary: executed=1025 passed=1025 failed=0 pending=0 (adapters: 20)`（strict 模式）。
+- 发现并处理的 Kotlin/Dart 差异：Kotlin `toIntOrNull` 不接受前导空白而 Dart `int.tryParse` 接受 → 新增 `JavaFormat.parseIntOrNull`；legacy `Effects` 用 Java `HashMap` 存 chains（小 session id 按升序迭代）→ `_applyAll` 按键升序迭代；BLE 需按请求厂商 ID 匹配 `0x004C`；NowPlaying 输出 speed 用 Float32 最短十进制回读。
+
+### M8 `store/pods_state` — PodsUi / PodsStore / PodsController
+
+- 状态：**已实现并通过本地单测**（`lib/core/store/pods_state.dart`、`test/core/store/pods_state_test.dart`）。
+- 实现：不可变 `PodsUi`（全部字段/copyWith/哨兵清空）、可监听 `PodsStore`（7 项设置全量落盘、默认值、本地时区日志 `[HH:mm:ss]`、保留 300 条）、`AapLinkPort` 与 `PodsController`（指令构造/日志/乐观状态/clamp 差异/cycleNoise/headTracking 语义均与 legacy 一致）。
+- 本地验证：纳入 82 个纯 Dart 测试全过；`dart analyze` 零问题。
+- 平台存储适配器：`lib/core/storage/platform_key_value_store.dart`（启动加载 + 写穿）与 `lib/platform/platform_service.dart` 端口定义已就位。
+
+### M9 `service/pods_engine` — PodsService 行为引擎
+
+- 状态：**已实现并通过本地纯 Dart 验证**（`lib/core/service/pods_engine.dart`、`test/core/service/pods_engine_test.dart` 51 个测试）。
+- 实现：`PodsLinkPort`（继承 `AapLinkPort`）、`PodsPlatformPorts`（蓝牙/音频/通话/通知/BLE/Effects/Shizuku 端口）、`NotificationAction/NotificationContent`、`PodsServiceEngine`（`onCreate/connect/disconnect/handleMode/enterStandby/stopStandby/onLinkClosed/onAclConnected/onAclDisconnected/handle/onCtl/onEar/onConversation/onHead/onCallStateChanged/buildNotification/onShizukuAlive/onShizukuDead/onDestroy` 等）。
+- 行为覆盖：连接重试与状态文案、断开/待命/ACL、事件处理、自动暂停/恢复、对话压低音量（含 `cur=0→1`）、Ctl 写回、头部 60ms 节流与手势/来电联动、通知文案（保留 BLE 不随左右交换的 legacy 行为）、Shizuku 掉线降级日志等。
+- 本地验证：`dart analyze` 零问题；纯 Dart 测试 137 个全过；`diff summary: executed=1025 passed=1025 failed=0 pending=0`。
+
+### M10–M12 新 UI（Material 3 卡片式仪表盘）
+
+- 状态：**已完成并通过本地 Flutter 3.29.3 analyze / test**。
+- 主题：`lib/ui/theme/app_theme.dart` 改为 `ColorScheme.fromSeed`（默认 seed `0xFF2B6EA6`，随封面主色动态更新，650ms 过渡），浅/深色，22dp 卡片圆角，轻量 tonal surface，无阴影。
+- 组件与页面：`lib/ui/widgets/*`（SectionCard/LabeledSlider/AppSlider/ToggleRow/ModeChip/InfoBanner/BatteryBar/MetricTile/ArtworkBox/ProgressRing/NowPlayingEntryCard）；`lib/ui/screens/{control,effects,head,diagnostics}_tab.dart` 与 `now_playing_screen.dart`；`lib/ui/shell/dashboard_shell.dart`（4 Tab、权限卡、错误横幅、NowPlaying 全屏替换、PopScope 返回）。
+- 功能覆盖：legacy 全部控制/音效/头部/诊断/正在播放功能与文案、公式（`JavaFormat`）、BLE 离线卡、配对设备、7 项自动化开关、Xiaomi/HyperOS 3/4 引导与设置入口、Shizuku 卡、日志复制/探测、通知监听入口。
+- 接口与接线：`lib/ui/app_view_model.dart` 抽象 `AppViewModel`；`lib/app/pods_app_view_model.dart` 具体实现（约 1100 行）把纯 Dart 核心、`PodsServiceEngine`、`PlatformService`（`MethodChannel`/`EventChannel`）与 UI 打通；`lib/platform/{platform_service,android_platform_service}.dart`；`lib/app/platform_effects_backend.dart`；`lib/main.dart` 与 `lib/app/podsbridge_app.dart` 接入主题 seed 动画。
+- 测试：`test/app_smoke_test.dart` 重写 + `test/ui/*`（8 个测试文件，使用 `FakeAppViewModel`，统一在 800×600 检查 overflow）。
+
+### M13 Android 原生平台通道 + HyperOS 3/4 适配
+
+- 状态：**已完成代码实现与静态检查；Kotlin/Android 尚未在本机编译**（无 Android SDK/kotlinc，需 CI `flutter build apk --debug` 复核）。
+- 原生：`android/app/src/main/kotlin/app/podsbridge/**` 共 22 个 Kotlin 文件（约 3060 行）：
+  - 平台入口：`platform/PodsBridgeHost.kt`（48 个 Method）、`PlatformEvents.kt`（17 种事件 + 256 容量队列）、`Prefs.kt`（沿用 `podsbridge` 偏好文件）、`HyperOsCompat.kt`。
+  - 链路/Shizuku：`aap/AapLink.kt`（4 策略/8s watchdog/握手/2200ms verify）、`aap/SelfCheck.kt`、`shizuku/ShizukuBridge.kt`、`shizuku/PrivilegedBluetooth.kt`（L2CAP 能力缓存键 `shizuku_l2cap`）。
+  - 系统能力：`audio/EffectsController.kt`、`audio/RingerController.kt`、`ble/BleController.kt`、`media/MediaListenerService.kt`（通知监听 + 320px 降采样 + androidx Palette 主色）、`platform/AudioController.kt`（媒体键/音量/通话/Telephony）。
+  - 宿主：`service/PodsNativeService.kt`（前台服务/待命/通知动作）、`NcTileService.kt`、`BootReceiver.kt`、`platform/PodsNotificationManager.kt`；Manifest 注册组件与权限、新增依赖 palette-ktx/hiddenapibypass/shizuku。
+- HyperOS 3/4 适配：HyperOS/MIUI 版本检测（`ro.mi.os.version.*`/`ro.miui.ui.version.name` + HiddenApiBypass）、自启动多候选 Intent + 回退应用详情、忽略电池优化弹窗与设置页、Shizuku doze/appops 加固（`shizukuHardening`，Dart 在待命开启且 Shizuku 已授权时自动调用并记日志）、Android 12+/14+/15+/16 前台服务异常全捕获、API 29/30 旧蓝牙权限兼容、API<33 通知权限映射；`android/PLATFORM_CHANNEL.md` 记录完整协议、HyperOS 引导清单与 15 项已知限制/待真机验证项。
+- 集成注意：事件按顺序串行处理（`_eventQueue`）；EarDet/CaLevel 处理前刷新音乐活跃/音量缓存以匹配同步端口；原生重试日志已过滤避免与引擎日志重复；`spatializerInfo` 暂无原生查询接口，UI 显示说明文案（待后续补原生方法）；自动连接/开机待命：原生仅转发 ACL 事件，由 Dart 决策连接（离线引擎时事件队列上限 256，进程死亡丢失）。
+
+## 最终本地验证（2026-12-19，便携 Flutter 3.29.3 + Dart 3.7.2）
+
+- `flutter analyze`：**No issues found!**
+- `flutter test`：**174 个测试全部通过**（纯 Dart 137 + Widget/UI 测试）。
+- `dart run tool/diff_runner.dart --fixtures test/fixtures`（严格模式）：`executed=1025 passed=1025 failed=0 pending=0 (adapters: 20)`。
+- `dart format --language-version=3.6 --output=none --set-exit-if-changed lib test tool/...`：0 changed。
+- `tool/legacy_harness --verify`：5 份夹具 1025 条全部 0 mismatch。
+- **未在本机验证**：Android Kotlin 编译与 APK 构建（无 Android SDK/NDK；需推送后由 GitHub Actions 的 `flutter build apk --debug` 复核）；HyperOS 真机行为（自启动页、前台服务限制、LSPosed/Shizuku 反射、L2CAP 隐藏构造器）需真机验收。
+
+## 下一步
+
+1. 将本地最新改动同步到 GitHub（网页补丁目录 `D:\Games\deepseek\PodsBridge_web_upload`，同步脚本更新于提交后）。
+2. 触发 CI：处理 `flutter build apk --debug` 可能暴露的 Android Kotlin/Kotlin DSL 编译问题；之后继续修复至三 job 全绿并导出 APK artifact。
+3. 真机验证清单：权限授予、L2CAP 连接（Shizuku/反射回退）、噪音/自适应/耳机 EQ、媒体卡片与封面取色、BLE 兜底、待命/开机、通知与磁贴、HyperOS 自启动/省电白名单、手势与来电接听。
